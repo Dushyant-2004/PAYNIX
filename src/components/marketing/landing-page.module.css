@@ -1,0 +1,389 @@
+.marketingPage {
+  --paper: #fbfaf7;
+  --ink: #171715;
+  --muted: #7d7a72;
+  --line: #e8e6e0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.featureSection,
+.processSection,
+.technologySection,
+.ctaSection,
+.footer {
+  width: min(1180px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+.featureSection {
+  padding-block: 112px 120px;
+}
+
+.sectionHeading {
+  max-width: 650px;
+}
+
+.eyebrow {
+  color: #77746b;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.sectionHeading h2,
+.processIntro h2,
+.technologySection h2,
+.ctaSection h2 {
+  margin: 14px 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(36px, 4.4vw, 58px);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.sectionHeading > p:last-child,
+.processIntro > p,
+.technologyCard > p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.sectionHeading > p:last-child {
+  max-width: 570px;
+  margin-top: 21px;
+}
+
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.featureCard {
+  min-height: 244px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f5f4f0;
+  padding: 23px;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.featureCard:hover {
+  transform: translateY(-3px);
+  border-color: #c9c4b8;
+}
+
+.featureIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #e1ded5;
+  border-radius: 11px;
+  color: #4a4841;
+}
+
+.cardNumber {
+  display: block;
+  margin-top: 27px;
+  color: #99968e;
+  font-family: "Courier New", monospace;
+  font-size: 10px;
+}
+
+.featureCard h3 {
+  margin: 7px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.featureCard p,
+.step p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.processSection {
+  border-top: 1px solid var(--line);
+  padding-block: 88px 96px;
+}
+
+.processIntro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 36px;
+}
+
+.processIntro > p {
+  max-width: 440px;
+  margin: 0 0 3px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+  margin-top: 52px;
+}
+
+.step {
+  border-top: 1px solid #d5d2c8;
+  padding-top: 16px;
+}
+
+.step > span {
+  color: #78756d;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+}
+
+.step h3 {
+  margin: 25px 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.technologySection {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: start;
+  gap: 58px;
+  border-top: 1px solid var(--line);
+  padding-block: 88px 100px;
+}
+
+.technologySection h2 {
+  max-width: 440px;
+}
+
+.technologyCard {
+  border: 1px solid #e5e2da;
+  border-radius: 13px;
+  background: #f5f4f0;
+  padding: 27px;
+}
+
+.technologyTitle {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.technologyTitle > span {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e1ded5;
+  border-radius: 11px;
+  color: #56534a;
+}
+
+.technologyTitle h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.technologyCard > p {
+  margin: 19px 0 0;
+}
+
+.disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 21px;
+  border-top: 1px solid #dfdcd3;
+  padding-top: 18px;
+  color: #6d6a61;
+}
+
+.disclosure > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #6b7962;
+}
+
+.disclosure p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.disclosure strong {
+  color: #34332e;
+  font-weight: 600;
+}
+
+.ctaSection {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 30px;
+  border-radius: 14px;
+  background: #efeee8;
+  padding: 36px 40px;
+}
+
+.ctaSection h2 {
+  max-width: 700px;
+  font-size: clamp(34px, 4vw, 52px);
+}
+
+.ctaLink {
+  display: inline-flex;
+  min-height: 43px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  border-radius: 24px;
+  background: #171715;
+  padding: 0 17px;
+  color: white;
+  font-size: 12px;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.ctaLink:hover {
+  transform: translateY(-1px);
+  background: #35342f;
+}
+
+.footer {
+  display: flex;
+  min-height: 84px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  color: #77746c;
+}
+
+.footerBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #24231f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.footerBrand span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #dcd9d0;
+  border-radius: 50%;
+}
+
+.footer > p {
+  font-size: 10px;
+}
+
+.footer nav {
+  display: flex;
+  gap: 19px;
+  font-size: 11px;
+}
+
+.footer nav a:hover {
+  color: #171715;
+}
+
+@media (max-width: 760px) {
+  .featureSection,
+  .processSection,
+  .technologySection,
+  .ctaSection,
+  .footer {
+    width: calc(100% - 40px);
+  }
+
+  .featureSection {
+    padding-block: 72px;
+  }
+
+  .featureGrid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    margin-top: 32px;
+  }
+
+  .featureCard {
+    min-height: 0;
+    padding: 19px;
+  }
+
+  .cardNumber {
+    margin-top: 18px;
+  }
+
+  .processSection {
+    padding-block: 64px;
+  }
+
+  .processIntro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-top: 32px;
+  }
+
+  .step h3 {
+    margin-top: 16px;
+  }
+
+  .technologySection {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding-block: 64px;
+  }
+
+  .technologyCard {
+    padding: 20px;
+  }
+
+  .ctaSection {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 20px;
+    padding: 26px 23px;
+  }
+
+  .footer {
+    min-height: 110px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-block: 17px;
+  }
+
+  .footer > p {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+}
