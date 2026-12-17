@@ -15,7 +15,7 @@
 .technologySection,
 .ctaSection,
 .footer {
-  width: min(1180px, calc(100% - 64px));
+  width: min(1280px, calc(100% - 80px));
   margin-inline: auto;
 }
 
@@ -29,9 +29,9 @@
 
 .eyebrow {
   color: #77746b;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
@@ -41,7 +41,7 @@
 .ctaSection h2 {
   margin: 14px 0 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(36px, 4.4vw, 58px);
+  font-size: clamp(40px, 4.5vw, 64px);
   font-weight: 400;
   letter-spacing: -0.06em;
   line-height: 1;
@@ -51,7 +51,7 @@
 .processIntro > p,
 .technologyCard > p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.8;
 }
 
@@ -96,12 +96,12 @@
   margin-top: 27px;
   color: #99968e;
   font-family: "Courier New", monospace;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .featureCard h3 {
   margin: 7px 0 0;
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -110,7 +110,7 @@
 .step p {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
@@ -146,13 +146,13 @@
 .step > span {
   color: #78756d;
   font-family: "Courier New", monospace;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .step h3 {
   margin: 25px 0 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 24px;
+  font-size: 29px;
   font-weight: 400;
   letter-spacing: -0.035em;
 }
@@ -196,7 +196,7 @@
 
 .technologyTitle h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
 }
 
@@ -222,7 +222,7 @@
 
 .disclosure p {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -249,15 +249,15 @@
 
 .ctaLink {
   display: inline-flex;
-  min-height: 43px;
+  min-height: 50px;
   flex: 0 0 auto;
   align-items: center;
   gap: 10px;
   border-radius: 24px;
   background: #171715;
-  padding: 0 17px;
+  padding: 0 22px;
   color: white;
-  font-size: 12px;
+  font-size: 15px;
   transition: transform 160ms ease, background 160ms ease;
 }
 
@@ -268,7 +268,7 @@
 
 .footer {
   display: flex;
-  min-height: 84px;
+  min-height: 96px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
@@ -281,28 +281,28 @@
   align-items: center;
   gap: 8px;
   color: #24231f;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 
 .footerBrand span {
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border: 1px solid #dcd9d0;
   border-radius: 50%;
 }
 
 .footer > p {
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .footer nav {
   display: flex;
-  gap: 19px;
-  font-size: 11px;
+  gap: 22px;
+  font-size: 14px;
 }
 
 .footer nav a:hover {

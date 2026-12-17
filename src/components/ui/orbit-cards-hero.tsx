@@ -95,8 +95,15 @@ export function OrbitHero({
     >
       <header className={styles.header}>
         <Link aria-label={`${brand} home`} className={styles.brand} href="/">
-          <span aria-hidden="true" className={styles.brandIcon}><Shield size={17} strokeWidth={2} /></span>
-          <span>{brand}<sup>°</sup></span>
+          <Image
+            alt=""
+            className={styles.navLogo}
+            height={136}
+            preload
+            sizes="(max-width: 640px) 140px, 168px"
+            src="/images/paynix-logo-transparent.png"
+            width={422}
+          />
         </Link>
 
         <nav aria-label="Main navigation" className={styles.navigation}>
@@ -109,7 +116,7 @@ export function OrbitHero({
         <div className={styles.headerActions}>
           <Link className={styles.signIn} href="/login">Sign in</Link>
           <Link className={styles.appLink} href={primaryHref}>
-            Launch app <ArrowUpRight aria-hidden="true" size={14} />
+            Launch app <ArrowUpRight aria-hidden="true" size={16} />
           </Link>
         </div>
 
@@ -120,7 +127,7 @@ export function OrbitHero({
           onClick={() => setMenuOpen((isOpen) => !isOpen)}
           type="button"
         >
-          {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
 
         {menuOpen && (
@@ -131,7 +138,7 @@ export function OrbitHero({
             <Link href="/about" onClick={() => setMenuOpen(false)}>About</Link>
             <Link href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
             <Link className={styles.mobileLaunch} href={primaryHref} onClick={() => setMenuOpen(false)}>
-              Launch app <ArrowUpRight aria-hidden="true" size={14} />
+              Launch app <ArrowUpRight aria-hidden="true" size={16} />
             </Link>
           </nav>
         )}
@@ -146,10 +153,10 @@ export function OrbitHero({
         <p className={styles.subtitle}>{subtitle}</p>
         <div className={styles.actions}>
           <Link className={styles.primaryButton} href={primaryHref}>
-            {primaryCta} <ArrowRight aria-hidden="true" size={16} />
+            {primaryCta} <ArrowRight aria-hidden="true" size={18} />
           </Link>
           <a className={styles.secondaryButton} href={secondaryHref}>
-            <span className={styles.playIcon}><ArrowDownLeft aria-hidden="true" size={13} /></span>
+            <span className={styles.playIcon}><ArrowDownLeft aria-hidden="true" size={16} /></span>
             {secondaryCta}
           </a>
         </div>
@@ -171,23 +178,11 @@ export function OrbitHero({
                   <span className={styles.panelTitle}>{title}</span>
                   <span className={styles.panelBody}>{body}</span>
                 </span>
-                <span className={styles.panelIcon}><Icon size={14} strokeWidth={1.8} /></span>
+                <span className={styles.panelIcon}><Icon size={16} strokeWidth={1.8} /></span>
               </div>
               <span className={styles.panelBack} />
             </div>
           ))}
-        </div>
-
-        <div className={styles.brandArtwork}>
-          <Image
-            alt="PAYNIX wallet logo"
-            className={styles.brandLogo}
-            height={136}
-            preload
-            sizes="(max-width: 640px) 72vw, 300px"
-            src="/images/paynix-logo-transparent.png"
-            width={422}
-          />
         </div>
 
         <div className={`${styles.floatingCard} ${styles.leftCard}`}>
