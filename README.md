@@ -1,5 +1,9 @@
 # PAYNIX
 
+<p align="center">
+  <img src="./public/images/paynix-logo-transparent.png" alt="PAYNIX logo" width="422" />
+</p>
+
 Not every transaction needs an audience. PAYNIX makes digital payments smarter, safer, and private — bringing confidential finance to the blockchain.
 
 Money moves differently with PAYNIX. Built on blockchain and powered by Zama FHE, PAYNIX brings a new level of privacy to digital payments. Your transactions, your control.

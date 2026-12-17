@@ -363,54 +363,30 @@
   color: #4d4a42;
 }
 
-.portrait {
+.brandArtwork {
   position: absolute;
   z-index: 3;
-  bottom: 0;
+  bottom: 207px;
   left: 50%;
-  width: 340px;
-  height: 430px;
+  display: grid;
+  width: min(300px, 72vw);
+  height: 150px;
+  place-items: center;
   overflow: hidden;
-  border-radius: 48% 48% 0 0;
-  background: linear-gradient(160deg, #e8e3d8 0%, #d9d4c8 67%, transparent 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  background: var(--paper);
+  padding: 14px;
+  box-shadow: 0 18px 40px rgba(46, 42, 33, 0.1);
   transform: translateX(-50%);
-  animation: portraitRise 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: logoReveal 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.portraitGlow {
-  position: absolute;
-  inset: 11% 8% 0;
-  border-radius: 50% 50% 0 0;
-  background: radial-gradient(ellipse at 50% 34%, rgba(255, 255, 255, 0.8), transparent 68%);
-}
-
-.portraitImage {
-  position: absolute;
-  inset: 2% 0 0;
+.brandLogo {
+  display: block;
   width: 100%;
-  height: 112%;
-  object-fit: cover;
-  object-position: center 27%;
-  filter: saturate(0.43) sepia(0.16) brightness(1.08);
-  mix-blend-mode: multiply;
-  mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.9) 78%, transparent 100%);
-}
-
-.portraitLabel {
-  position: absolute;
-  bottom: 24px;
-  left: 50%;
-  width: max-content;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 20px;
-  background: rgba(250, 249, 246, 0.58);
-  padding: 7px 11px;
-  color: #6f6b61;
-  font-size: 8px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  transform: translateX(-50%);
-  backdrop-filter: blur(10px);
+  height: 100%;
+  object-fit: contain;
 }
 
 .floatingCard {
@@ -581,7 +557,7 @@
   to { transform: rotateY(360deg); }
 }
 
-@keyframes portraitRise {
+@keyframes logoReveal {
   from { opacity: 0; transform: translate(-50%, 28px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
@@ -775,14 +751,10 @@
     transform: rotateY(var(--panel-angle)) translateZ(226px) scale(0.78);
   }
 
-  .portrait {
-    width: 245px;
-    height: 318px;
-  }
-
-  .portraitLabel {
-    bottom: 18px;
-    font-size: 7px;
+  .brandArtwork {
+    bottom: 80px;
+    width: min(250px, 72vw);
+    height: 120px;
   }
 
   .floatingCard {
@@ -856,7 +828,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .orbit,
-  .portrait,
+  .brandArtwork,
   .leftCard,
   .rightCard,
   .roundBadge,

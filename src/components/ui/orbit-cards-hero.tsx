@@ -29,13 +29,13 @@ const orbitCards = [
   {
     title: "PAYROLL",
     body: "People, thoughtfully organized.",
-    image: "/images/team.jpg",
+    image: "/images/workspace.jpg",
     icon: Users,
   },
   {
     title: "WALLET",
     body: "Wallet tools are coming soon.",
-    image: "/images/paynix-portrait.jpg",
+    image: "/images/workspace.jpg",
     icon: WalletCards,
   },
   {
@@ -47,13 +47,13 @@ const orbitCards = [
   {
     title: "ACTIVITY",
     body: "Your records, in one place.",
-    image: "/images/team.jpg",
+    image: "/images/workspace.jpg",
     icon: CircleDollarSign,
   },
   {
     title: "ROADMAP",
     body: "Confidential settlement: planned.",
-    image: "/images/paynix-portrait.jpg",
+    image: "/images/workspace.jpg",
     icon: Shield,
   },
 ];
@@ -178,18 +178,16 @@ export function OrbitHero({
           ))}
         </div>
 
-        <div className={styles.portrait}>
-          <div className={styles.portraitGlow} />
+        <div className={styles.brandArtwork}>
           <Image
-            alt=""
-            className={styles.portraitImage}
-            height={1200}
+            alt="PAYNIX wallet logo"
+            className={styles.brandLogo}
+            height={136}
             preload
-            sizes="(max-width: 640px) 245px, 340px"
-            src="/images/paynix-portrait.jpg"
-            width={960}
+            sizes="(max-width: 640px) 72vw, 300px"
+            src="/images/paynix-logo-transparent.png"
+            width={422}
           />
-          <span className={styles.portraitLabel}>A MORE PERSONAL APPROACH</span>
         </div>
 
         <div className={`${styles.floatingCard} ${styles.leftCard}`}>
