@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { assertObjectId, readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { NotificationModel } from "@/lib/db/models/notification.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -18,7 +18,7 @@ export function PATCH(
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "notification-update", 30);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);
     const parsed = notificationPatchSchema.safeParse(await readJsonBody(request));

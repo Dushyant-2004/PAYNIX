@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { assertObjectId, isDuplicateKeyError, readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { EmployeeModel } from "@/lib/db/models/employee.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -17,7 +17,7 @@ export function PATCH(request: Request, context: RouteContext) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "employee-update", 30);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);
     const parsed = employeePatchSchema.safeParse(await readJsonBody(request));
@@ -63,7 +63,7 @@ export function DELETE(request: Request, context: RouteContext) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "employee-delete", 30);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);
     await connectToDatabase();

@@ -44,7 +44,7 @@ function useAuthRequest(mode: Mode) {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace("/onboarding/wallet");
       router.refresh();
     } catch {
       setRequestError("We couldn’t reach PAYNIX. Check your connection and try again.");

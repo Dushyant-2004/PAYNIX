@@ -48,7 +48,7 @@ function PasswordLogin({ onBack }: { onBack: () => void }) {
         setError(await readError(response));
         return;
       }
-      router.replace("/dashboard");
+      router.replace("/onboarding/wallet");
       router.refresh();
     } catch {
       setError("We couldn't reach PAYNIX. Check your connection and try again.");
@@ -119,7 +119,7 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
     if (body.verified) {
       setSuccessName(body.user?.name ?? "");
       window.setTimeout(() => {
-        router.replace("/dashboard");
+        router.replace("/onboarding/wallet");
         router.refresh();
       }, 1600);
       return;
@@ -147,7 +147,7 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
     setCode("");
     // Let the success screen animate in before leaving for the dashboard.
     window.setTimeout(() => {
-      router.replace("/dashboard");
+      router.replace("/onboarding/wallet");
       router.refresh();
     }, 1800);
     return true;

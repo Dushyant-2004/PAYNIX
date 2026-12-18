@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api/api-handler";
 import { getPagination } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { NotificationModel } from "@/lib/db/models/notification.model";
 
@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 export function GET(request: Request) {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     await connectToDatabase();
     const { page, limit, skip } = getPagination(new URL(request.url));
     const filter = { userId: user._id };

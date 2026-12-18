@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { getPagination, readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { PaymentModel, type PaymentRecord } from "@/lib/db/models/payment.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 export function GET(request: Request) {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     await connectToDatabase();
     const { page, limit, skip } = getPagination(new URL(request.url));
     const candidateStatus = new URL(request.url).searchParams.get("status");
@@ -59,7 +59,7 @@ export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "payment-create", 10);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const parsed = paymentCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError(400, "Check the payment details and try again.", "VALIDATION_ERROR");

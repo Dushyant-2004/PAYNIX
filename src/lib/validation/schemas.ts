@@ -29,6 +29,18 @@ export const otpVerifySchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+const walletAddressSchema = z.string().trim().regex(/^0x[a-fA-F0-9]{40}$/);
+
+export const walletNonceSchema = z.object({
+  address: walletAddressSchema,
+  chainId: z.number().int().positive(),
+});
+
+export const walletVerifySchema = walletNonceSchema.extend({
+  nonce: z.string().regex(/^[a-f0-9]{32}$/),
+  signature: z.string().regex(/^0x[a-fA-F0-9]{130}$/),
+});
+
 export const moneySchema = z
   .string()
   .regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/, "Enter an amount with up to 8 decimals.")

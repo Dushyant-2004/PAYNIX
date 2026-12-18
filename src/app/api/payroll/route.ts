@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { getPagination, readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { EmployeeModel } from "@/lib/db/models/employee.model";
 import { PayrollModel } from "@/lib/db/models/payroll.model";
@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 
 export function GET(request: Request) {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     await connectToDatabase();
     const { page, limit, skip } = getPagination(new URL(request.url));
     const filter = { companyId: user._id };
@@ -47,7 +47,7 @@ export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "payroll-create", 10);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const parsed = payrollCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError(400, "Select one or more valid employees.", "VALIDATION_ERROR");

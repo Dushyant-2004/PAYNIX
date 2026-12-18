@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api/api-handler";
 import { assertObjectId } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { PayrollModel } from "@/lib/db/models/payroll.model";
 
@@ -12,7 +12,7 @@ export function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);
     await connectToDatabase();

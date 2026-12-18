@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { getPagination, isDuplicateKeyError, readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { EmployeeModel } from "@/lib/db/models/employee.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 export function GET(request: Request) {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     await connectToDatabase();
     const url = new URL(request.url);
     const { page, limit, skip } = getPagination(url);
@@ -57,7 +57,7 @@ export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "employee-create", 20);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const parsed = employeeCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError(400, "Check the employee details and try again.", "VALIDATION_ERROR");

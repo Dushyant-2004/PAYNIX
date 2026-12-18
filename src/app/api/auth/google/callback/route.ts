@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     const email = profile.email.trim().toLowerCase();
     const user = await findOrCreateEmailUser(email, profile.name);
     await createSession(user._id);
-    return NextResponse.redirect(new URL("/dashboard", origin));
+    return NextResponse.redirect(new URL("/onboarding/wallet", origin));
   } catch {
     return fail("google_failed");
   }

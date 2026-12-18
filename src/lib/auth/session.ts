@@ -9,7 +9,18 @@ import { UserModel, type UserRecord } from "@/lib/db/models/user.model";
 export const SESSION_COOKIE_NAME = "paynix_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
 
-export type AuthenticatedUser = Pick<UserRecord, "_id" | "name" | "email">;
+export type AuthenticatedUser = Pick<
+  UserRecord,
+  | "_id"
+  | "name"
+  | "email"
+  | "walletAddress"
+  | "walletVerified"
+  | "walletVerifiedAt"
+  | "walletChainId"
+  | "walletProvider"
+  | "onboardingCompletedAt"
+>;
 
 function hashToken(token: string) {
   const { SESSION_SECRET } = getEnvironment();
@@ -33,7 +44,8 @@ export async function createSession(userId: UserRecord["_id"]) {
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    // Lax (not Strict) so the cookie is sent on the top-level redirect back from Google OAuth.
+    sameSite: "lax",
     path: "/",
     expires: expiresAt,
   });
@@ -51,7 +63,9 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
   }).select("+tokenHash");
 
   if (!session) return null;
-  const user = await UserModel.findById(session.userId).select("_id name email");
+  const user = await UserModel.findById(session.userId).select(
+    "_id name email walletAddress walletVerified walletVerifiedAt walletChainId walletProvider onboardingCompletedAt",
+  );
   return user;
 }
 
@@ -70,7 +84,7 @@ export async function revokeCurrentSession() {
   cookieStore.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     expires: new Date(0),
   });

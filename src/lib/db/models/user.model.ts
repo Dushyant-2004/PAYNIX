@@ -7,6 +7,12 @@ export interface UserRecord {
   email: string;
   passwordHash?: string;
   role: "user";
+  walletAddress?: string;
+  walletVerified: boolean;
+  walletVerifiedAt?: Date;
+  walletChainId?: number;
+  walletProvider?: string;
+  onboardingCompletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -24,6 +30,12 @@ const userSchema = new Schema<UserRecord>(
     },
     passwordHash: { type: String, select: false },
     role: { type: String, enum: ["user"], default: "user", required: true },
+    walletAddress: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
+    walletVerified: { type: Boolean, default: false },
+    walletVerifiedAt: { type: Date },
+    walletChainId: { type: Number },
+    walletProvider: { type: String },
+    onboardingCompletedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false },
 );

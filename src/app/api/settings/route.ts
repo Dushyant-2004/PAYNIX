@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { readJsonBody } from "@/lib/api/request";
-import { requireAuthenticatedUser } from "@/lib/auth/authorization";
+import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { UserModel } from "@/lib/db/models/user.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 export function GET() {
   return apiHandler(async () => {
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     return NextResponse.json({
       settings: { name: user.name, email: user.email },
     });
@@ -24,7 +24,7 @@ export function PATCH(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
     enforceRateLimit(request, "settings-update", 20);
-    const user = await requireAuthenticatedUser();
+    const user = await requireOnboardedUser();
     const parsed = settingsPatchSchema.safeParse(await readJsonBody(request));
     if (!parsed.success || !parsed.data.name) {
       throw new ApiError(400, "Provide a valid profile name.", "VALIDATION_ERROR");

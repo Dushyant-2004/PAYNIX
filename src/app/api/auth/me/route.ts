@@ -9,7 +9,16 @@ export function GET() {
     const user = await getAuthenticatedUser();
     return NextResponse.json({
       user: user
-        ? { id: user._id.toString(), name: user.name, email: user.email }
+        ? {
+            id: user._id.toString(),
+            name: user.name,
+            email: user.email,
+            walletAddress: user.walletAddress ?? null,
+            walletVerified: Boolean(user.walletVerified),
+            walletChainId: user.walletChainId ?? null,
+            walletProvider: user.walletProvider ?? null,
+            onboardingCompleted: Boolean(user.onboardingCompletedAt),
+          }
         : null,
     });
   });
