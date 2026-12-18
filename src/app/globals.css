@@ -10,11 +10,32 @@
   --foreground: #e8eeff;
   --purple: #8b5cf6;
   --cyan: #22d3ee;
+  --card: #0e1424;
+  --card-foreground: #e8eeff;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --muted-surface: #1a2238;
+  --muted-foreground: #9aa8c3;
+  --ring: #22d3ee;
+  --chart-2: #4ade80;
+  --chart-3: #22d3ee;
+  --chart-5: #fb7185;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-ring: var(--ring);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-5: var(--chart-5);
   --font-sans: Arial, Helvetica, sans-serif;
 }
 

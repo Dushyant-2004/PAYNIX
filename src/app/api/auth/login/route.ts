@@ -23,7 +23,11 @@ export function POST(request: Request) {
 
     await connectToDatabase();
     const user = await UserModel.findOne({ email: parsed.data.email }).select("+passwordHash");
-    if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+    if (
+      !user ||
+      !user.passwordHash ||
+      !(await verifyPassword(parsed.data.password, user.passwordHash))
+    ) {
       throw new ApiError(401, "Email or password is incorrect.", "INVALID_CREDENTIALS");
     }
 

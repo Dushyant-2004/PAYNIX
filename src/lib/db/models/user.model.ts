@@ -5,7 +5,7 @@ export interface UserRecord {
   _id: Types.ObjectId;
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
   role: "user";
   createdAt: Date;
   updatedAt: Date;
@@ -22,7 +22,7 @@ const userSchema = new Schema<UserRecord>(
       trim: true,
       maxlength: 254,
     },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, select: false },
     role: { type: String, enum: ["user"], default: "user", required: true },
   },
   { timestamps: true, versionKey: false },

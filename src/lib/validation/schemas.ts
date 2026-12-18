@@ -20,6 +20,15 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(72).refine(isPasswordLengthAllowed),
 });
 
+export const otpSendSchema = z.object({
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+});
+
+export const otpVerifySchema = z.object({
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+  code: z.string().regex(/^\d{6}$/),
+});
+
 export const moneySchema = z
   .string()
   .regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/, "Enter an amount with up to 8 decimals.")
