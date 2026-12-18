@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
@@ -47,7 +48,11 @@ const sectionTitles: Record<WorkspaceSection, { title: string; subtitle: string 
 };
 
 const inputClass =
-  "w-full rounded-lg border soft-rule bg-[#0b1020] px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600";
+  "h-11 w-full rounded-xl border border-line bg-ink px-3.5 text-sm text-paper placeholder:text-ash/60 transition-colors focus:border-lime/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/40";
+const limeButton =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-lime px-4 text-sm font-medium text-ink transition-colors hover:bg-lime/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 disabled:cursor-not-allowed disabled:opacity-60";
+const quietButton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm text-paper/85 transition-colors hover:border-ash/40 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -89,6 +94,7 @@ function errorText(value: unknown, fallback: string) {
 }
 
 export function DataWorkspace({ section }: { section: WorkspaceSection }) {
+  const router = useRouter();
   const [rows, setRows] = useState<WorkspaceRow[]>([]);
   const [employees, setEmployees] = useState<WorkspaceRow[]>([]);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -181,6 +187,7 @@ export function DataWorkspace({ section }: { section: WorkspaceSection }) {
       } else if (section === "settings") {
         await sendJson("/api/settings", "PATCH", { name });
         setNotice("Profile updated.");
+        router.refresh();
       }
       await loadWorkspace();
     } catch (submitError) {
@@ -226,84 +233,85 @@ export function DataWorkspace({ section }: { section: WorkspaceSection }) {
     <div className="mx-auto max-w-[1440px]">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">PAYNIX workspace</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-white">{sectionInfo.title}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-400">{sectionInfo.subtitle}</p>
+          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-olive">PAYNIX workspace</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-paper md:text-4xl">{sectionInfo.title}</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-ash">{sectionInfo.subtitle}</p>
         </div>
         {section !== "wallet" && section !== "settings" && (
-          <label className="relative block w-full sm:max-w-[250px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
+          <label className="relative block w-full sm:max-w-[280px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ash" size={15} aria-hidden="true" />
             <input aria-label="Search records" className={`${inputClass} pl-9`} onChange={(event) => setSearch(event.target.value)} placeholder="Search records…" value={search} />
           </label>
         )}
       </div>
 
       {section === "wallet" ? (
-        <section className="glass-panel mt-7 max-w-3xl rounded-2xl p-7 md:p-9">
-          <div className="grid size-12 place-items-center rounded-xl border border-cyan-200/10 bg-cyan-100/[0.04] text-cyan-100">
-            <ArrowUpRight size={21} />
+        <section className="dash-rise mt-7 max-w-3xl rounded-3xl border border-line bg-ink-2 p-7 md:p-9">
+          <div className="grid size-12 place-items-center rounded-2xl border border-line bg-ink text-lime">
+            <ArrowUpRight size={21} aria-hidden="true" />
           </div>
-          <h2 className="mt-6 text-xl font-semibold text-white">Wallet connection is planned</h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
+          <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-paper">Wallet connection is planned</h2>
+          <p className="mt-3 max-w-xl text-sm leading-7 text-ash">
             No wallet provider is connected in this release. PAYNIX will never ask you to paste a seed phrase or private key. Token balances and network details are not available yet.
           </p>
-          <div className="mt-6 rounded-lg border border-amber-200/10 bg-amber-100/[0.035] p-4 text-xs leading-5 text-amber-100/70">
+          <div className="mt-6 rounded-2xl border border-line bg-ink p-4 text-xs leading-5 text-ash">
+            <span className="mr-2 inline-block size-1.5 rounded-full bg-olive align-middle" aria-hidden="true" />
             MongoDB records are not encrypted with FHE. Avoid entering sensitive financial or wallet information.
           </div>
         </section>
       ) : (
         <div className={`mt-7 grid gap-4 ${["payments", "employees", "payroll", "settings"].includes(section) ? "xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]" : ""}`}>
-          <section className="glass-panel min-w-0 rounded-2xl p-5 md:p-6">
-            <div className="flex items-center justify-between">
+          <section className="dash-rise min-w-0 rounded-3xl border border-line bg-ink-2 p-5 md:p-6">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-100">
+                <h2 className="text-base font-medium text-paper">
                   {section === "activity" ? "Recent payment records" : section === "employees" ? "Team members" : section === "payroll" ? "Payroll records" : section === "settings" ? "Account profile" : "Payment records"}
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">{section === "settings" ? "Only your display name is editable." : "Records shown are scoped to your account."}</p>
+                <p className="mt-1 text-xs text-ash">{section === "settings" ? "Only your display name is editable." : "Records shown are scoped to your account."}</p>
               </div>
-              {section !== "settings" && <span className="rounded-full border soft-rule px-2.5 py-1 text-[0.62rem] text-slate-500">{rows.length} records</span>}
+              {section !== "settings" && <span className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[0.68rem] text-ash">{rows.length} records</span>}
             </div>
 
             {section === "settings" ? (
               <form className="mt-6 max-w-lg space-y-4" onSubmit={handleSubmit}>
                 <label className="block">
-                  <span className="mb-2 block text-xs text-slate-400">Display name</span>
+                  <span className="mb-2 block text-sm text-ash">Display name</span>
                   <input className={inputClass} maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
                 </label>
-                <p className="text-xs text-slate-500">Email, password, and security settings are not editable here.</p>
-                <button className="button-primary !min-h-10 !text-xs" disabled={submitting} type="submit">{submitting ? "Saving…" : "Save profile"} <Check size={14} /></button>
+                <p className="text-xs leading-5 text-ash">Email, password, and security settings are not editable here.</p>
+                <button className={limeButton} disabled={submitting} type="submit">{submitting ? "Saving…" : "Save profile"} <Check size={15} aria-hidden="true" /></button>
               </form>
             ) : loading ? (
-              <p className="py-12 text-center text-sm text-slate-500">Loading records…</p>
+              <p className="py-12 text-center text-sm text-ash">Loading records…</p>
             ) : error && rows.length === 0 ? (
-              <p className="py-12 text-center text-sm text-rose-200" role="alert">{error}</p>
+              <p className="py-12 text-center text-sm text-danger" role="alert">{error}</p>
             ) : filteredRows.length === 0 ? (
               <div className="py-12 text-center">
-                <div className="mx-auto grid size-11 place-items-center rounded-full border soft-rule bg-white/[0.025] text-slate-500"><Search size={17} /></div>
-                <p className="mt-4 text-sm text-slate-300">{search ? "No records match that search." : "Nothing here yet."}</p>
-                <p className="mt-1 text-xs text-slate-500">{search ? "Try another name or term." : "New records will appear here."}</p>
+                <div className="mx-auto grid size-11 place-items-center rounded-full border border-line bg-ink text-ash"><Search size={17} aria-hidden="true" /></div>
+                <p className="mt-4 text-sm text-paper">{search ? "No records match that search." : "Nothing here yet."}</p>
+                <p className="mt-1 text-xs text-ash">{search ? "Try another name or term." : "New records will appear here."}</p>
               </div>
             ) : (
-              <div className="mt-4 divide-y divide-white/[0.06]">
+              <div className="mt-4 divide-y divide-line">
                 {filteredRows.map((row) => (
                   <div className="flex flex-wrap items-center gap-3 py-4" key={row.id}>
-                    <div className="grid size-9 shrink-0 place-items-center rounded-full border soft-rule bg-white/[0.025] text-slate-300">
-                      {section === "employees" ? <span className="text-xs font-medium">{row.name?.slice(0, 1)}</span> : row.status === "incoming" ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
+                    <div className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-ink text-olive">
+                      {section === "employees" ? <span className="text-xs font-medium text-paper">{row.name?.slice(0, 1)}</span> : row.status === "incoming" ? <ArrowDownLeft size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
                     </div>
                     <div className="min-w-[140px] flex-1">
-                      <p className="truncate text-xs font-medium text-slate-200">{row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}</p>
-                      <p className="mt-1 truncate text-[0.65rem] text-slate-500">
+                      <p className="truncate text-sm font-medium text-paper">{row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}</p>
+                      <p className="mt-1 truncate text-xs text-ash">
                         {section === "employees" ? `${row.role ?? "Employee"} · ${row.email ?? ""}` : row.description || row.status || (row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "Record")}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-xs text-slate-200">{row.salaryAmount ? `${row.salaryAmount} USD` : row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
-                      {row.status && <p className="mt-1 text-[0.62rem] capitalize text-slate-500">{row.status}</p>}
+                      <p className="font-mono text-sm text-paper">{row.salaryAmount ? `${row.salaryAmount} USD` : row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
+                      {row.status && <p className="mt-1 text-[0.68rem] capitalize text-ash">{row.status}</p>}
                     </div>
                     {section === "employees" && (
                       <div className="flex gap-1">
-                        <button aria-label={`Edit ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-white/[0.05] hover:text-white" onClick={() => startEditing(row)} type="button"><Pencil size={14} /></button>
-                        <button aria-label={`Remove ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-rose-300/[0.08] hover:text-rose-200" onClick={() => void removeEmployee(row.id)} type="button"><Trash2 size={14} /></button>
+                        <button aria-label={`Edit ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-lg text-ash transition-colors hover:bg-ink hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime" onClick={() => startEditing(row)} type="button"><Pencil size={14} aria-hidden="true" /></button>
+                        <button aria-label={`Remove ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-lg text-ash transition-colors hover:bg-ink hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime" onClick={() => void removeEmployee(row.id)} type="button"><Trash2 size={14} aria-hidden="true" /></button>
                       </div>
                     )}
                   </div>
@@ -313,58 +321,58 @@ export function DataWorkspace({ section }: { section: WorkspaceSection }) {
           </section>
 
           {["payments", "employees", "payroll"].includes(section) && (
-            <section className="glass-panel h-fit rounded-2xl p-5 md:p-6">
+            <section className="dash-rise dash-rise-delay-1 h-fit rounded-3xl border border-line bg-ink-2 p-5 md:p-6">
               <div className="mb-5">
-                <h2 className="text-sm font-semibold text-slate-100">{section === "payments" ? "Prepare a payment record" : section === "employees" ? editingId ? "Update employee" : "Add an employee" : "Create payroll draft"}</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
+                <h2 className="text-base font-medium text-paper">{section === "payments" ? "Prepare a payment record" : section === "employees" ? editingId ? "Update employee" : "Add an employee" : "Create payroll draft"}</h2>
+                <p className="mt-1 text-xs leading-5 text-ash">
                   {section === "payments" ? "This saves a database record only; it does not send funds." : section === "employees" ? "Enter the minimum details needed for this record." : "The total is calculated from employee salary records."}
                 </p>
               </div>
               <form className="space-y-3.5" onSubmit={handleSubmit}>
                 {section === "payments" && (
                   <>
-                    <label className="block text-xs text-slate-400">Recipient<input className={`${inputClass} mt-2`} maxLength={128} minLength={2} onChange={(event) => setPayment({ ...payment, receiver: event.target.value })} required value={payment.receiver} /></label>
+                    <label className="block text-xs text-ash">Recipient<input className={`${inputClass} mt-2`} maxLength={128} minLength={2} onChange={(event) => setPayment({ ...payment, receiver: event.target.value })} required value={payment.receiver} /></label>
                     <div className="grid grid-cols-[1fr_100px] gap-3">
-                      <label className="block text-xs text-slate-400">Amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setPayment({ ...payment, amount: event.target.value })} required value={payment.amount} /></label>
-                      <label className="block text-xs text-slate-400">Token<input className={`${inputClass} mt-2 uppercase`} maxLength={12} onChange={(event) => setPayment({ ...payment, tokenSymbol: event.target.value.toUpperCase() })} required value={payment.tokenSymbol} /></label>
+                      <label className="block text-xs text-ash">Amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setPayment({ ...payment, amount: event.target.value })} required value={payment.amount} /></label>
+                      <label className="block text-xs text-ash">Token<input className={`${inputClass} mt-2 uppercase`} maxLength={12} onChange={(event) => setPayment({ ...payment, tokenSymbol: event.target.value.toUpperCase() })} required value={payment.tokenSymbol} /></label>
                     </div>
-                    <label className="block text-xs text-slate-400">Description <span className="text-slate-600">(optional)</span><input className={`${inputClass} mt-2`} maxLength={300} onChange={(event) => setPayment({ ...payment, description: event.target.value })} value={payment.description} /></label>
+                    <label className="block text-xs text-ash">Description <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={300} onChange={(event) => setPayment({ ...payment, description: event.target.value })} value={payment.description} /></label>
                   </>
                 )}
                 {section === "employees" && (
                   <>
-                    <label className="block text-xs text-slate-400">Full name<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, name: event.target.value })} required value={employee.name} /></label>
-                    <label className="block text-xs text-slate-400">Email<input className={`${inputClass} mt-2`} maxLength={254} onChange={(event) => setEmployee({ ...employee, email: event.target.value })} required type="email" value={employee.email} /></label>
-                    <label className="block text-xs text-slate-400">Role<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, role: event.target.value })} required value={employee.role} /></label>
-                    <label className="block text-xs text-slate-400">Salary amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} required value={employee.salaryAmount} /></label>
-                    <label className="block text-xs text-slate-400">Wallet address <span className="text-slate-600">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
+                    <label className="block text-xs text-ash">Full name<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, name: event.target.value })} required value={employee.name} /></label>
+                    <label className="block text-xs text-ash">Email<input className={`${inputClass} mt-2`} maxLength={254} onChange={(event) => setEmployee({ ...employee, email: event.target.value })} required type="email" value={employee.email} /></label>
+                    <label className="block text-xs text-ash">Role<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, role: event.target.value })} required value={employee.role} /></label>
+                    <label className="block text-xs text-ash">Salary amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} required value={employee.salaryAmount} /></label>
+                    <label className="block text-xs text-ash">Wallet address <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
                   </>
                 )}
                 {section === "payroll" && (
-                  <fieldset className="max-h-64 space-y-2 overflow-auto rounded-lg border soft-rule p-3">
-                    <legend className="px-1 text-xs text-slate-400">Select employees</legend>
+                  <fieldset className="max-h-64 space-y-2 overflow-auto rounded-xl border border-line p-3">
+                    <legend className="px-1 text-xs text-ash">Select employees</legend>
                     {employees.length === 0 ? (
-                      <p className="py-3 text-xs text-slate-500">Add employees before creating payroll.</p>
+                      <p className="py-3 text-xs text-ash">Add employees before creating payroll.</p>
                     ) : employees.map((item) => (
-                      <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-xs text-slate-300" key={item.id}>
-                        <span className="flex items-center gap-2"><input checked={selectedEmployeeIds.includes(item.id)} onChange={(event) => setSelectedEmployeeIds(event.target.checked ? [...selectedEmployeeIds, item.id] : selectedEmployeeIds.filter((id) => id !== item.id))} type="checkbox" />{item.name} <span className="text-slate-600">{item.role}</span></span>
-                        <span className="font-mono text-slate-400">{item.salaryAmount} USD</span>
+                      <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-xs text-paper/85" key={item.id}>
+                        <span className="flex items-center gap-2"><input className="accent-lime" checked={selectedEmployeeIds.includes(item.id)} onChange={(event) => setSelectedEmployeeIds(event.target.checked ? [...selectedEmployeeIds, item.id] : selectedEmployeeIds.filter((id) => id !== item.id))} type="checkbox" />{item.name} <span className="text-ash">{item.role}</span></span>
+                        <span className="font-mono text-ash">{item.salaryAmount} USD</span>
                       </label>
                     ))}
                   </fieldset>
                 )}
-                {error && <p className="text-xs text-rose-200" role="alert">{error}</p>}
-                {notice && <p className="rounded-lg border border-cyan-200/10 bg-cyan-100/[0.04] px-3 py-2.5 text-xs leading-5 text-cyan-100/80" role="status">{notice}</p>}
-                <button className="button-primary w-full !min-h-10 !text-xs" disabled={submitting} type="submit">
-                  <Plus size={14} /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create draft"}
+                {error && <p className="text-xs leading-5 text-danger" role="alert">{error}</p>}
+                {notice && <p className="rounded-xl border border-line bg-ink px-3 py-2.5 text-xs leading-5 text-paper/85" role="status">{notice}</p>}
+                <button className={`${limeButton} w-full`} disabled={submitting} type="submit">
+                  <Plus size={15} aria-hidden="true" /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create draft"}
                 </button>
-                {section === "employees" && editingId && <button className="button-quiet w-full !min-h-9 !text-xs" onClick={() => { setEditingId(""); setEmployee({ name: "", email: "", walletAddress: "", salaryAmount: "", role: "" }); }} type="button">Cancel edit</button>}
+                {section === "employees" && editingId && <button className={`${quietButton} w-full`} onClick={() => { setEditingId(""); setEmployee({ name: "", email: "", walletAddress: "", salaryAmount: "", role: "" }); }} type="button">Cancel edit</button>}
               </form>
             </section>
           )}
 
-          {error && rows.length > 0 && <p className="text-xs text-rose-200" role="alert">{error}</p>}
-          {notice && section === "settings" && <p className="text-xs text-cyan-100" role="status">{notice}</p>}
+          {error && (rows.length > 0 || section === "settings") && <p className="text-xs text-danger" role="alert">{error}</p>}
+          {notice && section === "settings" && <p className="text-xs text-paper/85" role="status">{notice}</p>}
         </div>
       )}
     </div>

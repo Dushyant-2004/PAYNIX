@@ -3,8 +3,11 @@ import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { readJsonBody } from "@/lib/api/request";
 import { generateOtpCode, hashOtpCode, OTP_RESEND_COOLDOWN_MS, OTP_TTL_MS } from "@/lib/auth/otp";
+import { createSession } from "@/lib/auth/session";
+import { getTrustedEmail } from "@/lib/auth/trusted";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { OtpModel } from "@/lib/db/models/otp.model";
+import { UserModel } from "@/lib/db/models/user.model";
 import { sendOtpEmail } from "@/lib/mail/smtp";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { requireSameOrigin } from "@/lib/security/request";
@@ -24,6 +27,19 @@ export function POST(request: Request) {
     const { email } = parsed.data;
 
     await connectToDatabase();
+
+    // A browser that already verified this email skips the OTP step.
+    if ((await getTrustedEmail()) === email) {
+      const user = await UserModel.findOne({ email });
+      if (user) {
+        await createSession(user._id);
+        return NextResponse.json({
+          verified: true,
+          user: { id: user._id.toString(), name: user.name, email: user.email },
+        });
+      }
+    }
+
     const recent = await OtpModel.findOne({
       email,
       consumedAt: null,

@@ -22,6 +22,32 @@
   --chart-5: #fb7185;
 }
 
+@theme {
+  /* Light workspace surfaces + accents (reference theme) */
+  --color-ink: #ffffff;
+  --color-ink-2: #ffffff;
+  --color-ink-3: #f1f5f1;
+  --color-line: #e2e8e2;
+  --color-paper: #1a2a22;
+  --color-ash: #6e7d75;
+  --color-olive: #55793a;
+  --color-lime: #4c8a1b;
+  --color-danger: #b54a3a;
+  /* Dark green sidebar + light page chrome */
+  --color-forest: #0c3b2e;
+  --color-forest-2: #124638;
+  --color-forest-line: #1d5442;
+  --color-mist: #f4f6f4;
+  --color-surface: #ffffff;
+  --color-edge: #e3e9e3;
+  --color-inktext: #1a2a22;
+  --color-mutedtext: #6e7d75;
+  --color-leaf: #4f8f1e;
+  --color-leaf-dark: #3f7614;
+  --color-leaf-soft: #e9f4dd;
+  --color-leaf-line: #cfe2bb;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -159,6 +185,15 @@ select {
 .soft-rule {
   border-color: var(--border);
 }
+
+@keyframes dash-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dash-rise { animation: dash-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dash-rise-delay-1 { animation-delay: 0.06s; }
+.dash-rise-delay-2 { animation-delay: 0.12s; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

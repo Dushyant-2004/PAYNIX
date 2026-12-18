@@ -269,40 +269,40 @@ export function MagicLinkOtpLogin({
   return (
     <div ref={attachRef} data-slot="magic-link-otp-login" data-step={currentStep} data-status={currentStatus} data-reduced={reduced} className={`w-full max-w-[420px] rounded-[30px] border border-border bg-card text-card-foreground shadow-xl shadow-black/20 ${className}`}>
       <div className="flex items-center justify-between gap-3 border-b border-border px-7 py-4">
-        <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold"><span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">{logo ?? <KeyRound className="size-5" />}</span><span className="truncate">{appName}</span></span>
-        <span className="shrink-0 rounded-full border border-border px-2.5 py-1 text-[10px] font-medium text-muted-foreground">Passwordless</span>
+        <span className="flex min-w-0 items-center gap-2.5 text-base font-semibold"><span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">{logo ?? <KeyRound className="size-5" />}</span><span className="truncate">{appName}</span></span>
+        <span className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground">Passwordless</span>
       </div>
 
       <div data-step-body key={currentStep} className="px-7 py-6 sm:px-8">
         {currentStep === "email" ? (
           <form aria-labelledby={`${id}-title`} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void deliver(false); }}>
             <div aria-hidden="true" className="mb-7 flex size-[60px] items-center justify-center rounded-2xl border border-border bg-muted/50"><Mail className="size-7" strokeWidth={1.5} /></div>
-            <h2 id={`${id}-title`} className="text-[30px] font-semibold leading-tight tracking-tight">Your inbox is the key.</h2>
-            <p className="mt-2 max-w-[300px] text-[14px] leading-[22px] text-muted-foreground">Get a sign-in link and a one-time code.<br />No password to remember.</p>
-            <label htmlFor={`${id}-email`} className="mb-2 mt-7 block text-xs font-medium">Email address</label>
-            <input id={`${id}-email`} type="email" name="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} value={value} disabled={busy} onChange={(event) => { setLocalEmail(event.target.value); onEmailChange?.(event.target.value); setLocalError(""); }} placeholder="you@example.com" aria-invalid={failed || undefined} aria-describedby={failed ? `${id}-error` : undefined} className={`h-[60px] w-full rounded-2xl border border-border bg-background px-4 text-sm placeholder:text-muted-foreground disabled:opacity-60 ${FOCUS}`} />
-            <button type="submit" disabled={busy || !onSendLink} className={`mt-4 flex h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 ${FOCUS}`}>
-              {busy ? <><LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />Sending link…</> : <>Send magic link <ArrowRight aria-hidden="true" className="size-4" /></>}
+            <h2 id={`${id}-title`} className="text-[36px] font-semibold leading-tight tracking-tight">Your inbox is the key.</h2>
+            <p className="mt-2 max-w-[320px] text-[15px] leading-6 text-muted-foreground">Get a sign-in link and a one-time code.<br />No password to remember.</p>
+            <label htmlFor={`${id}-email`} className="mb-2 mt-7 block text-sm font-medium">Email address</label>
+            <input id={`${id}-email`} type="email" name="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} value={value} disabled={busy} onChange={(event) => { setLocalEmail(event.target.value); onEmailChange?.(event.target.value); setLocalError(""); }} placeholder="you@example.com" aria-invalid={failed || undefined} aria-describedby={failed ? `${id}-error` : undefined} className={`h-[60px] w-full rounded-2xl border border-border bg-background px-4 text-base placeholder:text-muted-foreground disabled:opacity-60 ${FOCUS}`} />
+            <button type="submit" disabled={busy || !onSendLink} className={`mt-4 flex h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 ${FOCUS}`}>
+              {busy ? <><LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />Sending link…</> : <>Send magic link <ArrowRight aria-hidden="true" className="size-5" /></>}
             </button>
-            {failed && <p id={`${id}-error`} role="alert" className="mt-3 text-xs leading-5">{message || "Something went wrong. Please try again."}</p>}
+            {failed && <p id={`${id}-error`} role="alert" className="mt-3 text-sm leading-6">{message || "Something went wrong. Please try again."}</p>}
           </form>
         ) : currentStep === "code" ? (
           <div aria-busy={busy}>
             <Envelope />
-            <h2 id={`${id}-title`} className="mt-1 text-center text-[27px] font-semibold leading-tight tracking-tight">Check your inbox</h2>
-            <p className="mt-1 text-center text-xs leading-5 text-muted-foreground">Open the magic link we sent to</p>
-            <p data-sent-email className="mt-0.5 break-all text-center text-[13px] font-medium">{value}</p>
-            <div className="mb-3 mt-4 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span id={`${id}-code-label`} className="text-[11px] text-muted-foreground">or enter the {length}-digit code</span><span className="h-px flex-1 bg-border" /></div>
+            <h2 id={`${id}-title`} className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-tight">Check your inbox</h2>
+            <p className="mt-1 text-center text-sm leading-5 text-muted-foreground">Open the magic link we sent to</p>
+            <p data-sent-email className="mt-0.5 break-all text-center text-[15px] font-medium">{value}</p>
+            <div className="mb-3 mt-4 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span id={`${id}-code-label`} className="text-xs text-muted-foreground">or enter the {length}-digit code</span><span className="h-px flex-1 bg-border" /></div>
             <div data-code-fields role="group" aria-labelledby={`${id}-code-label`} aria-describedby={`${id}-code-hint${failed ? ` ${id}-error` : ""}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}>
               {Array.from({ length }, (_, index) => (
-                <input key={index} ref={(node) => { inputs.current[index] = node; }} data-code-index={index} type="text" inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} pattern="[0-9]*" name={`code-${index + 1}`} aria-label={`Digit ${index + 1} of ${length}`} aria-invalid={failed || undefined} value={currentCode[index] ?? ""} disabled={busy} onFocus={(event) => event.target.select()} onKeyDown={(event) => codeKey(event, index)} onChange={(event) => { if (!event.target.value) changeCode(currentCode.slice(0, index) + currentCode.slice(index + 1)); else putDigits(event.target.value, index); }} onPaste={(event) => { event.preventDefault(); putDigits(event.clipboardData.getData("text"), index); }} className={`h-14 min-w-0 rounded-xl border bg-background text-center font-mono text-2xl font-medium text-foreground caret-primary disabled:opacity-70 ${failed ? "border-transparent ring-1 ring-chart-5/70" : currentCode[index] ? "border-transparent ring-1 ring-chart-2/60" : "border-border"} ${FOCUS}`} />
+                <input key={index} ref={(node) => { inputs.current[index] = node; }} data-code-index={index} type="text" inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} pattern="[0-9]*" name={`code-${index + 1}`} aria-label={`Digit ${index + 1} of ${length}`} aria-invalid={failed || undefined} value={currentCode[index] ?? ""} disabled={busy} onFocus={(event) => event.target.select()} onKeyDown={(event) => codeKey(event, index)} onChange={(event) => { if (!event.target.value) changeCode(currentCode.slice(0, index) + currentCode.slice(index + 1)); else putDigits(event.target.value, index); }} onPaste={(event) => { event.preventDefault(); putDigits(event.clipboardData.getData("text"), index); }} className={`h-16 min-w-0 rounded-xl border bg-background text-center font-mono text-3xl font-medium text-foreground caret-primary disabled:opacity-70 ${failed ? "border-transparent ring-1 ring-chart-5/70" : currentCode[index] ? "border-transparent ring-1 ring-chart-2/60" : "border-border"} ${FOCUS}`} />
               ))}
             </div>
             <p id={`${id}-code-hint`} className="sr-only">Enter {length} digits. Your code is submitted automatically when complete.</p>
-            <div className="flex min-h-8 items-center justify-center pt-1 text-center text-[11px] leading-4">
-              {failed ? <p id={`${id}-error`} role="alert" className="rounded-md bg-foreground px-2 py-0.5 font-medium text-chart-5 dark:bg-background">{message || "That code didn't work. Try again."}</p> : <p className="flex items-center gap-1.5 text-muted-foreground">{currentStatus === "verifying" ? <><LoaderCircle aria-hidden="true" className="size-3.5 motion-safe:animate-spin" />Verifying your code…</> : <>Your code signs you in automatically</>}</p>}
+            <div className="flex min-h-9 items-center justify-center pt-1 text-center text-sm leading-5">
+              {failed ? <p id={`${id}-error`} role="alert" className="rounded-md bg-foreground px-2 py-0.5 font-medium text-chart-5 dark:bg-background">{message || "That code didn't work. Try again."}</p> : <p className="flex items-center gap-1.5 text-muted-foreground">{currentStatus === "verifying" ? <><LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />Verifying your code…</> : <>Your code signs you in automatically</>}</p>}
             </div>
-            <div className="flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center justify-between gap-3 text-sm">
               <button type="button" disabled={busy} onClick={() => { request.current += 1; pending.current = false; changeCode(""); changeStep("email"); }} className={`rounded px-0.5 py-1.5 text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground disabled:opacity-50 ${FOCUS}`}>Change email</button>
               <button data-resend type="button" disabled={remaining > 0 || busy || !onResend} onClick={() => void deliver(true)} className={`rounded px-0.5 py-1.5 font-medium tabular-nums disabled:text-muted-foreground ${FOCUS}`}>{currentStatus === "sending" ? "Sending…" : remaining > 0 ? `Resend in ${remaining}s` : "Resend"}</button>
             </div>
@@ -310,19 +310,19 @@ export function MagicLinkOtpLogin({
         ) : (
           <div className="flex min-h-[288px] flex-col items-center justify-center py-6 text-center">
             <div data-success-stamp aria-hidden="true" className="mb-6 flex size-[76px] items-center justify-center rounded-full border border-border bg-linear-to-br from-chart-2 to-chart-3 text-background ring-8 ring-chart-2/10"><Check className="size-9" strokeWidth={1.75} /></div>
-            <h2 id={`${id}-title`} tabIndex={-1} className="text-[28px] font-semibold tracking-tight outline-none">{successTitle}</h2>
-            <p className="mt-2 text-[13px] text-muted-foreground">Welcome back to {appName}.</p>
-            <span className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5" aria-hidden="true" />Email verified</span>
+            <h2 id={`${id}-title`} tabIndex={-1} className="text-[36px] font-semibold tracking-tight outline-none">{successTitle}</h2>
+            <p className="mt-2 text-[15px] text-muted-foreground">Welcome back to {appName}.</p>
+            <span className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"><ShieldCheck className="size-4" aria-hidden="true" />Email verified</span>
           </div>
         )}
-        {onUsePassword && currentStep !== "success" && <button type="button" disabled={busy} onClick={onUsePassword} className={`mx-auto mt-3 flex items-center gap-1.5 rounded px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 ${FOCUS}`}><KeyRound className="size-3" aria-hidden="true" />Use a password instead</button>}
+        {onUsePassword && currentStep !== "success" && <button type="button" disabled={busy} onClick={onUsePassword} className={`mx-auto mt-3 flex items-center gap-1.5 rounded px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 ${FOCUS}`}><KeyRound className="size-4" aria-hidden="true" />Use a password instead</button>}
       </div>
 
       <ol aria-label="Sign-in progress" className="flex items-center justify-center gap-4 border-t border-border px-6 py-3">
         {(["email", "code", "success"] as const).map((item, index) => {
           const active = currentStep === item;
           const done = index < ["email", "code", "success"].indexOf(currentStep);
-          return <li key={item} aria-current={active ? "step" : undefined} className={`flex items-center gap-1.5 text-[10px] ${active || done ? "text-foreground" : "text-muted-foreground"}`}><span className={`flex size-4 items-center justify-center rounded-full text-[9px] ${active ? "bg-chart-2 text-foreground dark:text-background" : done ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{done ? <Check className="size-2.5" aria-hidden="true" /> : index + 1}</span>{["Email", "Code", "You're in"][index]}</li>;
+          return <li key={item} aria-current={active ? "step" : undefined} className={`flex items-center gap-1.5 text-xs ${active || done ? "text-foreground" : "text-muted-foreground"}`}><span className={`flex size-5 items-center justify-center rounded-full text-[10px] ${active ? "bg-chart-2 text-foreground dark:text-background" : done ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{done ? <Check className="size-3" aria-hidden="true" /> : index + 1}</span>{["Email", "Code", "You're in"][index]}</li>;
         })}
       </ol>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{currentStep === "success" ? successTitle : currentStatus === "sending" ? "Sending your magic link" : currentStatus === "verifying" ? "Verifying your code" : currentStep === "code" ? `Check your inbox at ${value}. Enter your ${length}-digit code.` : "Enter your email to get a magic link."}</p>

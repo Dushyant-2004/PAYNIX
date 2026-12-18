@@ -4,6 +4,7 @@ import { apiHandler } from "@/lib/api/api-handler";
 import { readJsonBody } from "@/lib/api/request";
 import { OTP_MAX_ATTEMPTS, otpMatches } from "@/lib/auth/otp";
 import { createSession } from "@/lib/auth/session";
+import { setTrustedEmail } from "@/lib/auth/trusted";
 import { findOrCreateEmailUser } from "@/lib/auth/users";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { OtpModel } from "@/lib/db/models/otp.model";
@@ -47,6 +48,7 @@ export function POST(request: Request) {
 
     const user = await findOrCreateEmailUser(email);
     await createSession(user._id);
+    await setTrustedEmail(email);
     return NextResponse.json({
       user: { id: user._id.toString(), name: user.name, email: user.email },
     });

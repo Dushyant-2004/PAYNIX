@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSession } from "@/lib/auth/session";
 import { findOrCreateEmailUser } from "@/lib/auth/users";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getEnvironment } from "@/lib/validation/env";
 
 export const runtime = "nodejs";
@@ -15,6 +16,11 @@ type GoogleProfile = {
 };
 
 export async function GET(request: Request) {
+  try {
+    enforceRateLimit(request, "google-callback", 20);
+  } catch {
+    return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
+  }
   const env = getEnvironment();
   const origin = env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
   const fail = (reason: string) => NextResponse.redirect(new URL(`/login?error=${reason}`, origin));
