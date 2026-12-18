@@ -199,7 +199,7 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
           Continue with Google
         </a>
         <div className="flex w-full items-center justify-between gap-3 px-1 text-[11px] text-muted-foreground">
-          <p>Passwordless by default · <Link className="underline decoration-border underline-offset-2 hover:text-foreground" href="/register">Create an account</Link></p>
+          <p>Passwordless by default · New here? Any method above creates your account.</p>
           <Link href="/" className="flex shrink-0 items-center gap-1 rounded px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <ArrowLeft className="size-3" aria-hidden="true" /> Home
           </Link>

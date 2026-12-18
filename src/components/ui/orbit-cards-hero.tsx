@@ -78,7 +78,7 @@ export function OrbitHero({
   subtitle = "Digital finance, with a more thoughtful feel.",
   primaryCta = "Create your account",
   secondaryCta = "Explore the platform",
-  primaryHref = "/register",
+  primaryHref = "/login",
   secondaryHref = "#features",
   ringSeconds = 46,
   className,

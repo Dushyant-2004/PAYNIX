@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/register", destination: "/login", permanent: false }];
+  },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
     const contentSecurityPolicy = [

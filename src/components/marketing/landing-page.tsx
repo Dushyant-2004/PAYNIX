@@ -62,7 +62,7 @@ export function LandingPage() {
         subtitle="A more thoughtful way to manage digital finance."
         primaryCta="Create your account"
         secondaryCta="Explore the platform"
-        primaryHref="/register"
+        primaryHref="/login"
         secondaryHref="#features"
       />
 
@@ -142,7 +142,7 @@ export function LandingPage() {
           <p className={styles.eyebrow}>Take the first step</p>
           <h2>The future of finance doesn&apos;t need an audience.</h2>
         </div>
-        <Link className={styles.ctaLink} href="/register">
+        <Link className={styles.ctaLink} href="/login">
           Create your account <ArrowRight size={16} />
         </Link>
       </section>
