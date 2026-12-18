@@ -5,7 +5,10 @@ export interface UserRecord {
   _id: Types.ObjectId;
   name: string;
   email: string;
+  emailVerified: boolean;
+  emailVerifiedAt?: Date;
   passwordHash?: string;
+  googleSub?: string;
   role: "user";
   walletAddress?: string;
   walletVerified: boolean;
@@ -28,7 +31,10 @@ const userSchema = new Schema<UserRecord>(
       trim: true,
       maxlength: 254,
     },
+    emailVerified: { type: Boolean, default: false, required: true },
+    emailVerifiedAt: { type: Date },
     passwordHash: { type: String, select: false },
+    googleSub: { type: String, unique: true, sparse: true, trim: true },
     role: { type: String, enum: ["user"], default: "user", required: true },
     walletAddress: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
     walletVerified: { type: Boolean, default: false },

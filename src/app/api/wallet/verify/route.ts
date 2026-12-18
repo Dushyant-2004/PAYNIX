@@ -22,9 +22,9 @@ export const runtime = "nodejs";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "wallet-verify", 12);
 
     const user = await requireAuthenticatedUser();
+    await enforceRateLimit(request, "wallet-verify", 12, 60_000, user._id.toString());
     const parsed = walletVerifySchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError(400, "Provide a valid wallet signature.", "VALIDATION_ERROR");
@@ -71,9 +71,11 @@ export function POST(request: Request) {
       throw new ApiError(400, "That signature doesn't match this wallet.", "INVALID_SIGNATURE");
     }
 
+    const consumedAt = new Date();
     const consumed = await WalletNonceModel.findOneAndUpdate(
-      { _id: record._id, consumedAt: null },
-      { $set: { consumedAt: new Date() } },
+      { _id: record._id, consumedAt: null, expiresAt: { $gt: consumedAt } },
+      { $set: { consumedAt } },
+      { new: true },
     );
     if (!consumed) {
       throw new ApiError(400, "This verification request was already used.", "NONCE_USED");

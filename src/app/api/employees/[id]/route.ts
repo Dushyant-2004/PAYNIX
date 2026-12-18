@@ -16,7 +16,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export function PATCH(request: Request, context: RouteContext) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "employee-update", 30);
+    await enforceRateLimit(request, "employee-update", 30);
     const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);
@@ -62,7 +62,7 @@ export function PATCH(request: Request, context: RouteContext) {
 export function DELETE(request: Request, context: RouteContext) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "employee-delete", 30);
+    await enforceRateLimit(request, "employee-delete", 30);
     const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);

@@ -20,6 +20,9 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_denied: "Google sign-in was cancelled.",
   google_state: "Google sign-in expired. Please try again.",
   google_email_unverified: "Your Google email isn't verified.",
+  google_link_required:
+    "Verify this email with a sign-in code first, then connect Google from your account.",
+  google_conflict: "This Google account can't be linked to that PAYNIX account. Sign in another way or contact support.",
   google_failed: "Couldn't complete Google sign-in. Please try again.",
   rate_limited: "Too many attempts. Please wait a moment and try again.",
 };

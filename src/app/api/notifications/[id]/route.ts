@@ -17,7 +17,7 @@ export function PATCH(
 ) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "notification-update", 30);
+    await enforceRateLimit(request, "notification-update", 30);
     const user = await requireOnboardedUser();
     const { id } = await context.params;
     assertObjectId(id);

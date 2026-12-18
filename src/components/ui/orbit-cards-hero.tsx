@@ -1,8 +1,6 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { useId, useState, type CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -11,12 +9,11 @@ import {
   CircleDollarSign,
   CreditCard,
   Fingerprint,
-  Menu,
   Shield,
   Users,
   WalletCards,
-  X,
 } from "lucide-react";
+import { OrbitMobileNavigation } from "@/components/ui/orbit-mobile-navigation";
 import styles from "./orbit-cards-hero.module.css";
 
 const orbitCards = [
@@ -83,7 +80,6 @@ export function OrbitHero({
   ringSeconds = 46,
   className,
 }: OrbitHeroProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const badgePathId = `paynix-badge-${useId().replace(/:/g, "")}`;
   const safeRingSeconds = Number.isFinite(ringSeconds) && ringSeconds > 0 ? ringSeconds : 46;
   const orbitStyle = { "--orbit-duration": `${safeRingSeconds}s` } as CSSProperties;
@@ -120,28 +116,7 @@ export function OrbitHero({
           </Link>
         </div>
 
-        <button
-          aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          className={styles.menuButton}
-          onClick={() => setMenuOpen((isOpen) => !isOpen)}
-          type="button"
-        >
-          {menuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-
-        {menuOpen && (
-          <nav aria-label="Mobile navigation" className={styles.mobileMenu}>
-            <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
-            <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
-            <a href="#technology" onClick={() => setMenuOpen(false)}>Technology</a>
-            <Link href="/about" onClick={() => setMenuOpen(false)}>About</Link>
-            <Link href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
-            <Link className={styles.mobileLaunch} href={primaryHref} onClick={() => setMenuOpen(false)}>
-              Launch app <ArrowUpRight aria-hidden="true" size={16} />
-            </Link>
-          </nav>
-        )}
+        <OrbitMobileNavigation primaryHref={primaryHref} primaryCta="Launch app" />
       </header>
 
       <div className={styles.intro}>

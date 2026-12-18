@@ -6,6 +6,7 @@ export interface SessionRecord {
   userId: Types.ObjectId;
   tokenHash: string;
   expiresAt: Date;
+  lastSeenAt?: Date;
   revokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -21,6 +22,7 @@ const sessionSchema = new Schema<SessionRecord>(
     },
     tokenHash: { type: String, required: true, unique: true, select: false },
     expiresAt: { type: Date, required: true },
+    lastSeenAt: { type: Date, default: Date.now },
     revokedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false },

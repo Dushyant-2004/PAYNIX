@@ -6,6 +6,9 @@ const environmentSchema = z.object({
   SESSION_SECRET: z
     .string()
     .min(32, "SESSION_SECRET must contain at least 32 characters."),
+  SESSION_IDLE_TIMEOUT_SECONDS: z.string().optional(),
+  TRUSTED_DEVICE_TTL_SECONDS: z.string().optional(),
+  TRUSTED_PROXY_HOPS: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().optional(),

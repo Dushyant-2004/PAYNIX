@@ -119,7 +119,10 @@ export function DashboardOverview({ name }: { name: string }) {
         if (!cancelled) setActivityLoading(false);
       }
       try {
-        const response = await fetch("/api/wallet/balance", { cache: "no-store" });
+        const response = await fetch("/api/wallet/balance", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
         const body: unknown = await response.json().catch(() => null);
         if (!response.ok) {
           throw new Error(

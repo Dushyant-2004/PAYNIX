@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { readJsonBody } from "@/lib/api/request";
-import { verifyPassword } from "@/lib/auth/password";
+import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { UserModel } from "@/lib/db/models/user.model";
@@ -15,19 +15,20 @@ export const runtime = "nodejs";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "login", 8);
     const parsed = loginSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
+      await enforceRateLimit(request, "login", 8);
       throw new ApiError(400, "Enter a valid email and password.", "VALIDATION_ERROR");
     }
+    const { email, password } = parsed.data;
+    await enforceRateLimit(request, "login", 8, 60_000, email);
 
     await connectToDatabase();
-    const user = await UserModel.findOne({ email: parsed.data.email }).select("+passwordHash");
-    if (
-      !user ||
-      !user.passwordHash ||
-      !(await verifyPassword(parsed.data.password, user.passwordHash))
-    ) {
+    const user = await UserModel.findOne({ email }).select("+passwordHash");
+    // Always perform one bcrypt comparison so unknown emails and passwordless accounts are not distinguishable by timing.
+    const storedHash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
+    const passwordMatches = await verifyPassword(password, storedHash);
+    if (!user || !user.passwordHash || !passwordMatches || !user.emailVerified) {
       throw new ApiError(401, "Email or password is incorrect.", "INVALID_CREDENTIALS");
     }
 

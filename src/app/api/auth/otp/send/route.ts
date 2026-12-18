@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
-import { readJsonBody } from "@/lib/api/request";
+import { isDuplicateKeyError, readJsonBody } from "@/lib/api/request";
 import { generateOtpCode, hashOtpCode, OTP_RESEND_COOLDOWN_MS, OTP_TTL_MS } from "@/lib/auth/otp";
 import { createSession } from "@/lib/auth/session";
 import { getTrustedEmail } from "@/lib/auth/trusted";
@@ -18,20 +18,21 @@ export const runtime = "nodejs";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "otp-send", 5);
-
     const parsed = otpSendSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
+      await enforceRateLimit(request, "otp-send", 5);
       throw new ApiError(400, "Enter a valid email address.", "VALIDATION_ERROR");
     }
     const { email } = parsed.data;
+    await enforceRateLimit(request, "otp-send", 5, 60_000, email);
 
     await connectToDatabase();
 
-    // A browser that already verified this email skips the OTP step.
-    if ((await getTrustedEmail()) === email) {
-      const user = await UserModel.findOne({ email });
-      if (user) {
+    // A browser with a valid, non-revoked trusted-device token skips the OTP step.
+    const trusted = await getTrustedEmail();
+    if (trusted && trusted.email === email) {
+      const user = await UserModel.findOne({ _id: trusted.userId, email });
+      if (user?.emailVerified) {
         await createSession(user._id);
         return NextResponse.json({
           verified: true,
@@ -40,25 +41,26 @@ export function POST(request: Request) {
       }
     }
 
-    const recent = await OtpModel.findOne({
-      email,
-      consumedAt: null,
-      createdAt: { $gt: new Date(Date.now() - OTP_RESEND_COOLDOWN_MS) },
-    }).sort({ createdAt: -1 });
-    if (recent) {
+    const latest = await OtpModel.findOne({ email }).sort({ createdAt: -1, _id: -1 }).select("createdAt");
+    if (latest && Date.now() - latest.createdAt.getTime() < OTP_RESEND_COOLDOWN_MS) {
       throw new ApiError(429, "Please wait a moment before requesting another code.", "OTP_COOLDOWN");
     }
 
     const code = generateOtpCode();
-    await OtpModel.updateMany(
-      { email, consumedAt: null },
-      { $set: { consumedAt: new Date() } },
-    );
-    const otp = await OtpModel.create({
-      email,
-      codeHash: hashOtpCode(email, code),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS),
-    });
+    await OtpModel.updateMany({ email, consumedAt: null }, { $set: { consumedAt: new Date() } });
+    let otp;
+    try {
+      otp = await OtpModel.create({
+        email,
+        codeHash: hashOtpCode(email, code),
+        expiresAt: new Date(Date.now() + OTP_TTL_MS),
+      });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        throw new ApiError(429, "Please wait a moment before requesting another code.", "OTP_COOLDOWN");
+      }
+      throw error;
+    }
 
     try {
       await sendOtpEmail(email, code);

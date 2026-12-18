@@ -56,7 +56,7 @@ export function GET(request: Request) {
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "employee-create", 20);
+    await enforceRateLimit(request, "employee-create", 20);
     const user = await requireOnboardedUser();
     const parsed = employeeCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {

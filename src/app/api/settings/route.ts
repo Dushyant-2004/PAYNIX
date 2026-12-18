@@ -23,7 +23,7 @@ export function GET() {
 export function PATCH(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "settings-update", 20);
+    await enforceRateLimit(request, "settings-update", 20);
     const user = await requireOnboardedUser();
     const parsed = settingsPatchSchema.safeParse(await readJsonBody(request));
     if (!parsed.success || !parsed.data.name) {

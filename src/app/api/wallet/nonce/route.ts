@@ -31,9 +31,9 @@ function requestDomain(request: Request) {
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "wallet-nonce", 10);
 
     const user = await requireAuthenticatedUser();
+    await enforceRateLimit(request, "wallet-nonce", 10, 60_000, user._id.toString());
     const parsed = walletNonceSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
       throw new ApiError(400, "Provide a valid wallet address.", "VALIDATION_ERROR");

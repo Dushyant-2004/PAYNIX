@@ -23,7 +23,7 @@ export default function AboutPage() {
             <div>
               <h2 className="font-semibold text-white">What exists today</h2>
               <p className="mt-2 text-sm leading-6 text-slate-400">
-                Phase 1 provides account authentication and application records. It does not execute blockchain payments, connect wallets, or encrypt financial values with FHE. Database records are ordinary data and should not be treated as confidential.
+                Phase 1 provides account authentication (email one-time code, Google OAuth, and password sign-in for existing accounts), MetaMask wallet ownership verification on BNB Smart Chain Testnet with live native testnet balance reading, and application records. It does not execute blockchain payments, transfer funds, deploy contracts, or encrypt financial values with FHE. Database records are ordinary data and should not be treated as confidential.
               </p>
             </div>
           </div>

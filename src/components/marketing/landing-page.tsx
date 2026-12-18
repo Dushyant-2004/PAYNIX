@@ -37,8 +37,9 @@ const features = [
 const steps = [
   {
     number: "01",
-    title: "Connect",
-    description: "Start with a secure account. Wallet connection is not active in this release.",
+    title: "Verify",
+    description:
+      "Create a secure account and verify a MetaMask wallet on BNB Smart Chain Testnet.",
   },
   {
     number: "02",
@@ -129,9 +130,10 @@ export function LandingPage() {
           <div className={styles.disclosure}>
             <Check aria-hidden="true" size={17} />
             <p>
-              <strong>Current state:</strong> no Zama contracts, FHE computation,
-              wallet connection, or on-chain transfer is implemented. Phase 1
-              records are ordinary MongoDB data.
+              <strong>Current state:</strong> no Zama contracts, FHE computation, or on-chain
+              transfers are implemented. Wallet connection currently proves wallet ownership on
+              BNB Smart Chain Testnet and shows its native testnet balance; Phase 1 records are
+              ordinary MongoDB data.
             </p>
           </div>
         </div>

@@ -58,7 +58,7 @@ function isPaymentStatus(value: string): value is PaymentRecord["status"] {
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "payment-create", 10);
+    await enforceRateLimit(request, "payment-create", 10);
     const user = await requireOnboardedUser();
     const parsed = paymentCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {

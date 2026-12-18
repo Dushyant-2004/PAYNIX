@@ -1,23 +1,37 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createSession } from "@/lib/auth/session";
-import { findOrCreateEmailUser } from "@/lib/auth/users";
+import {
+  GoogleIdTokenError,
+  getGoogleOidcConfig,
+  hashGoogleOAuthFlowValue,
+  parseGoogleOAuthFlow,
+  safeEqualString,
+  verifyGoogleIdToken,
+} from "@/lib/auth/google-oidc";
+import { createSession, getAuthenticatedUser } from "@/lib/auth/session";
+import { resolveGoogleUser } from "@/lib/auth/users";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getEnvironment } from "@/lib/validation/env";
+import { connectToDatabase } from "@/lib/db/mongodb";
+import { consumeGoogleOAuthFlow } from "@/lib/db/models/google-oauth-flow.model";
 
 export const runtime = "nodejs";
 
-const OAUTH_STATE_COOKIE = "paynix_oauth_state";
+const OAUTH_FLOW_COOKIE = "paynix_oauth_flow";
 
-type GoogleProfile = {
-  email?: string;
-  email_verified?: boolean;
-  name?: string;
-};
+function clearOAuthFlowCookie(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  cookieStore.set(OAUTH_FLOW_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+}
 
 export async function GET(request: Request) {
   try {
-    enforceRateLimit(request, "google-callback", 20);
+    await enforceRateLimit(request, "google-callback", 20);
   } catch {
     return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
   }
@@ -31,41 +45,57 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const cookieStore = await cookies();
-  const expectedState = cookieStore.get(OAUTH_STATE_COOKIE)?.value;
-  cookieStore.set(OAUTH_STATE_COOKIE, "", { path: "/", maxAge: 0 });
+  const flow = parseGoogleOAuthFlow(cookieStore.get(OAUTH_FLOW_COOKIE)?.value);
+  clearOAuthFlowCookie(cookieStore);
 
+  if (!flow || !state || !safeEqualString(state, flow.state)) return fail("google_state");
   if (url.searchParams.get("error") || !code) return fail("google_denied");
-  if (!state || !expectedState || state !== expectedState) return fail("google_state");
 
-  const redirectUri = env.GOOGLE_REDIRECT_URI || `${origin}/api/auth/google/callback`;
+  await connectToDatabase();
+  const consumedFlow = await consumeGoogleOAuthFlow(
+    hashGoogleOAuthFlowValue(flow.state),
+    hashGoogleOAuthFlowValue(flow.nonce),
+  );
+  if (!consumedFlow) return fail("google_state");
+
+  const { clientId, clientSecret, redirectUri } = getGoogleOidcConfig(origin);
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
+        client_id: clientId,
+        client_secret: clientSecret,
         redirect_uri: redirectUri,
         grant_type: "authorization_code",
+        code_verifier: flow.codeVerifier,
       }),
+      signal: AbortSignal.timeout(8_000),
     });
     if (!tokenResponse.ok) return fail("google_failed");
-    const tokenBody = (await tokenResponse.json()) as { access_token?: string };
-    if (!tokenBody.access_token) return fail("google_failed");
+    const tokenBody = (await tokenResponse.json()) as { id_token?: string };
+    if (!tokenBody.id_token) return fail("google_failed");
 
-    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-      headers: { Authorization: `Bearer ${tokenBody.access_token}` },
+    const claims = await verifyGoogleIdToken({
+      idToken: tokenBody.id_token,
+      clientId,
+      expectedNonce: flow.nonce,
     });
-    if (!profileResponse.ok) return fail("google_failed");
-    const profile = (await profileResponse.json()) as GoogleProfile;
-    if (!profile.email || profile.email_verified === false) return fail("google_email_unverified");
 
-    const email = profile.email.trim().toLowerCase();
-    const user = await findOrCreateEmailUser(email, profile.name);
-    await createSession(user._id);
+    const authenticated = await getAuthenticatedUser();
+    const result = await resolveGoogleUser(claims, {
+      authenticatedUserId: authenticated?._id ?? null,
+    });
+    if (result.error) return fail(result.error);
+
+    await createSession(result.user._id);
     return NextResponse.redirect(new URL("/onboarding/wallet", origin));
-  } catch {
+  } catch (error) {
+    if (error instanceof GoogleIdTokenError) {
+      if (error.reason === "email_unverified") return fail("google_email_unverified");
+      if (error.reason === "nonce" || error.reason === "expired") return fail("google_state");
+    }
     return fail("google_failed");
   }
 }

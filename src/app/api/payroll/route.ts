@@ -46,7 +46,7 @@ export function GET(request: Request) {
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "payroll-create", 10);
+    await enforceRateLimit(request, "payroll-create", 10);
     const user = await requireOnboardedUser();
     const parsed = payrollCreateSchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {

@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "onboarding-complete", 10);
+    await enforceRateLimit(request, "onboarding-complete", 10);
 
     const user = await requireAuthenticatedUser();
     if (!user.walletVerified) {

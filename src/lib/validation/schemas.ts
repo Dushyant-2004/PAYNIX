@@ -3,18 +3,6 @@ import { z } from "zod";
 const isPasswordLengthAllowed = (password: string) =>
   new TextEncoder().encode(password).byteLength <= 72;
 
-const passwordSchema = z
-  .string()
-  .min(12, "Use at least 12 characters.")
-  .max(72, "Password must be at most 72 characters.")
-  .refine(isPasswordLengthAllowed, "Password must be at most 72 UTF-8 bytes.");
-
-export const registerSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
-  password: passwordSchema,
-});
-
 export const loginSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(1).max(72).refine(isPasswordLengthAllowed),
@@ -30,6 +18,7 @@ export const otpVerifySchema = z.object({
 });
 
 const walletAddressSchema = z.string().trim().regex(/^0x[a-fA-F0-9]{40}$/);
+const optionalEvmAddressSchema = z.union([z.literal(""), walletAddressSchema]);
 
 export const walletNonceSchema = z.object({
   address: walletAddressSchema,
@@ -56,12 +45,19 @@ export const paymentCreateSchema = z.object({
 export const employeeCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
-  walletAddress: z.string().trim().max(128).default(""),
+  walletAddress: optionalEvmAddressSchema.default(""),
   salaryAmount: moneySchema,
   role: z.string().trim().min(2).max(80),
 });
 
-export const employeePatchSchema = employeeCreateSchema.partial();
+// Dedicated PATCH schema: no create-time defaults, so omitted fields stay untouched.
+export const employeePatchSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()).optional(),
+  walletAddress: optionalEvmAddressSchema.optional(),
+  salaryAmount: moneySchema.optional(),
+  role: z.string().trim().min(2).max(80).optional(),
+});
 
 export const payrollCreateSchema = z.object({
   employeeIds: z.array(z.string().regex(/^[a-f\d]{24}$/i)).min(1).max(100),

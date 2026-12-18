@@ -172,11 +172,11 @@ export function MagicLinkOtpLogin({
     return () => animations.forEach((animation) => animation.cancel());
   }, [currentCode, currentStep, length, failed, reduced]);
 
-  const changeStep = (next: MagicLinkStep) => {
+  const changeStep = React.useCallback((next: MagicLinkStep) => {
     focusNext.current = focusNext.current || !!root.current?.contains(document.activeElement);
     if (step === undefined) setLocalStep(next);
     onStepChange?.(next);
-  };
+  }, [onStepChange, step]);
   const changeCode = (next: string) => {
     const clean = digitsOnly(next, length);
     if (clean !== currentCode) submitted.current = null;
@@ -237,7 +237,7 @@ export function MagicLinkOtpLogin({
     };
     queueMicrotask(() => { void verify(); });
     return () => { cancelled = true; };
-  }, [currentCode, length, currentStep, busy, onVerifyCode]);
+  }, [currentCode, length, currentStep, busy, onVerifyCode, changeStep]);
 
   const putDigits = (text: string, index: number) => {
     if (busy) return;

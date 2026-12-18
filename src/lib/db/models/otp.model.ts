@@ -14,7 +14,7 @@ export interface OtpRecord {
 
 const otpSchema = new Schema<OtpRecord>(
   {
-    email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
     codeHash: { type: String, required: true },
     attempts: { type: Number, default: 0, required: true },
     expiresAt: { type: Date, required: true },
@@ -24,6 +24,14 @@ const otpSchema = new Schema<OtpRecord>(
 );
 
 otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+otpSchema.index(
+  { email: 1, consumedAt: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { consumedAt: null },
+    name: "otp_active_email_unique",
+  },
+);
 
 export const OtpModel =
   (mongoose.models.Otp as Model<OtpRecord> | undefined) ??

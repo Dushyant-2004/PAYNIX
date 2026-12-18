@@ -17,38 +17,65 @@ export const runtime = "nodejs";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    enforceRateLimit(request, "otp-verify", 12);
-
     const parsed = otpVerifySchema.safeParse(await readJsonBody(request));
     if (!parsed.success) {
+      await enforceRateLimit(request, "otp-verify", 12);
       throw new ApiError(400, "Enter the 6-digit code from your email.", "VALIDATION_ERROR");
     }
     const { email, code } = parsed.data;
+    await enforceRateLimit(request, "otp-verify", 12, 60_000, email);
 
     await connectToDatabase();
-    const otp = await OtpModel.findOne({
-      email,
-      consumedAt: null,
-      expiresAt: { $gt: new Date() },
-    }).sort({ createdAt: -1 });
+    const now = new Date();
+
+    // Atomically reserve one attempt before comparing the code so concurrent guesses cannot
+    // exceed OTP_MAX_ATTEMPTS or race past the limit.
+    const otp = await OtpModel.findOneAndUpdate(
+      {
+        email,
+        consumedAt: null,
+        expiresAt: { $gt: now },
+        attempts: { $lt: OTP_MAX_ATTEMPTS },
+      },
+      { $inc: { attempts: 1 } },
+      { sort: { createdAt: -1, _id: -1 }, new: true },
+    );
 
     if (!otp) {
+      const active = await OtpModel.findOne({
+        email,
+        consumedAt: null,
+        expiresAt: { $gt: now },
+      })
+        .sort({ createdAt: -1, _id: -1 })
+        .select("attempts");
+      if (active) {
+        throw new ApiError(429, "Too many attempts. Request a new code.", "OTP_LOCKED");
+      }
       throw new ApiError(400, "Your code expired or wasn't found. Request a new one.", "OTP_EXPIRED");
     }
-    if (otp.attempts >= OTP_MAX_ATTEMPTS) {
-      throw new ApiError(429, "Too many attempts. Request a new code.", "OTP_LOCKED");
-    }
+
     if (!otpMatches(email, code, otp.codeHash)) {
-      await OtpModel.updateOne({ _id: otp._id }, { $inc: { attempts: 1 } });
       throw new ApiError(401, "That code didn't work. Check your inbox and try again.", "INVALID_OTP");
     }
 
-    otp.consumedAt = new Date();
-    await otp.save();
+    // Consume atomically: only one concurrent request with the correct code can win.
+    const consumed = await OtpModel.findOneAndUpdate(
+      { _id: otp._id, consumedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { consumedAt: new Date() } },
+      { new: true },
+    );
+    if (!consumed) {
+      throw new ApiError(
+        400,
+        "This code was already used or expired. Request a new one.",
+        "OTP_USED",
+      );
+    }
 
     const user = await findOrCreateEmailUser(email);
     await createSession(user._id);
-    await setTrustedEmail(email);
+    await setTrustedEmail(user);
     return NextResponse.json({
       user: { id: user._id.toString(), name: user.name, email: user.email },
     });

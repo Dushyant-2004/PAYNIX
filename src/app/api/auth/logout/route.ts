@@ -7,8 +7,11 @@ import { requireSameOrigin } from "@/lib/security/request";
 export function POST(request: Request) {
   return apiHandler(async () => {
     requireSameOrigin(request);
-    await revokeCurrentSession();
-    await clearTrustedEmail();
+    try {
+      await revokeCurrentSession();
+    } finally {
+      await clearTrustedEmail();
+    }
     return NextResponse.json({ success: true });
   });
 }

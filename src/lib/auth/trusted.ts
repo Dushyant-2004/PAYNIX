@@ -1,45 +1,116 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Types } from "mongoose";
 import { cookies } from "next/headers";
-import { getEnvironment } from "@/lib/validation/env";
+import {
+  createTrustedToken,
+  hashTrustedTokenId,
+  verifyTrustedToken,
+} from "@/lib/auth/trusted-token";
+import { connectToDatabase } from "@/lib/db/mongodb";
+import { TrustedDeviceModel } from "@/lib/db/models/trusted-device.model";
 
-const COOKIE_NAME = "paynix_trusted_email";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+const LEGACY_COOKIE_NAME = "paynix_trusted_email";
 
-function sign(email: string) {
-  return createHmac("sha256", getEnvironment().SESSION_SECRET).update(email).digest("hex");
+function trustedCookieName() {
+  return process.env.NODE_ENV === "production"
+    ? "__Host-paynix_trusted_device"
+    : "paynix_trusted_device";
 }
 
-// ponytail: device-bound trust cookie, so a known browser skips the OTP. Anyone with this browser
-// can sign in as that email; require OTP again on new devices and clear the cookie on sign out.
-export async function setTrustedEmail(email: string) {
+function clearTrustedCookies(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  const options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict" as const,
+    path: "/",
+    maxAge: 0,
+  };
+  cookieStore.set(trustedCookieName(), "", options);
+  cookieStore.set(LEGACY_COOKIE_NAME, "", options);
+}
+
+// Short-lived, server-revocable trusted-device token. A valid cookie only skips the OTP send step;
+// sensitive account changes still require normal authentication.
+export async function setTrustedEmail(user: { _id: Types.ObjectId | string; email: string }) {
+  await connectToDatabase();
+  const { token, payload } = createTrustedToken(user.email);
+  await TrustedDeviceModel.create({
+    userId: user._id,
+    email: payload.email,
+    tokenHash: hashTrustedTokenId(payload.jti),
+    expiresAt: new Date(payload.exp * 1000),
+    revokedAt: null,
+  });
+
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, `${Buffer.from(email).toString("base64url")}.${sign(email)}`, {
+  cookieStore.set(trustedCookieName(), token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/",
-    maxAge: MAX_AGE_SECONDS,
+    expires: new Date(payload.exp * 1000),
   });
 }
 
-export async function getTrustedEmail() {
-  const raw = (await cookies()).get(COOKIE_NAME)?.value;
-  if (!raw) return null;
-  const [encoded, signature] = raw.split(".");
-  if (!encoded || !signature) return null;
+export async function revokeTrustedEmailOnAccountSwitch(nextUserId: Types.ObjectId | string) {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(trustedCookieName())?.value;
+  if (!raw) return;
 
-  try {
-    const email = Buffer.from(encoded, "base64url").toString("utf8");
-    const expected = Buffer.from(sign(email), "hex");
-    const actual = Buffer.from(signature, "hex");
-    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
-    return email;
-  } catch {
-    return null;
+  const payload = verifyTrustedToken(raw);
+  if (!payload) {
+    clearTrustedCookies(cookieStore);
+    return;
   }
+
+  await connectToDatabase();
+  const tokenHash = hashTrustedTokenId(payload.jti);
+  const record = await TrustedDeviceModel.findOne({
+    tokenHash,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  }).select("userId");
+
+  if (record && String(record.userId) === String(nextUserId)) return;
+  if (record) {
+    await TrustedDeviceModel.updateOne(
+      { tokenHash, revokedAt: null },
+      { $set: { revokedAt: new Date(), expiresAt: new Date() } },
+    );
+  }
+  clearTrustedCookies(cookieStore);
+}
+
+export async function getTrustedEmail() {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(trustedCookieName())?.value;
+  const payload = verifyTrustedToken(raw);
+  if (!payload) return null;
+
+  await connectToDatabase();
+  const record = await TrustedDeviceModel.findOne({
+    tokenHash: hashTrustedTokenId(payload.jti),
+    email: payload.email,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  }).select("userId email");
+  if (!record) return null;
+  return { email: record.email, userId: record.userId };
 }
 
 export async function clearTrustedEmail() {
-  (await cookies()).set(COOKIE_NAME, "", { path: "/", maxAge: 0 });
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(trustedCookieName())?.value;
+  try {
+    const payload = verifyTrustedToken(raw);
+    if (payload) {
+      await connectToDatabase();
+      await TrustedDeviceModel.updateOne(
+        { tokenHash: hashTrustedTokenId(payload.jti), revokedAt: null },
+        { $set: { revokedAt: new Date(), expiresAt: new Date() } },
+      );
+    }
+  } finally {
+    clearTrustedCookies(cookieStore);
+  }
 }
