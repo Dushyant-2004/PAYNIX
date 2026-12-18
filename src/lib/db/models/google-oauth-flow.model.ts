@@ -44,6 +44,6 @@ export async function consumeGoogleOAuthFlow(
       expiresAt: { $gt: now },
     },
     { $set: { consumedAt: now } },
-    { new: true },
+    { returnDocument: "after" },
   );
 }

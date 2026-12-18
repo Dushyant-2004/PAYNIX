@@ -10,6 +10,10 @@ export interface RateLimitStore {
   increment(key: string, windowMs: number, now: number): Promise<number>;
 }
 
+export interface RateLimitOptions {
+  skipUnknownIp?: boolean;
+}
+
 type MemoryBucket = { count: number; resetAt: number };
 const memoryBuckets = new Map<string, MemoryBucket>();
 const MAX_MEMORY_BUCKETS = 5_000;
@@ -62,7 +66,12 @@ const mongoRateLimitStore: RateLimitStore = {
         const doc = await RateLimitModel.findOneAndUpdate(
           { _id: key },
           pipeline,
-          { upsert: true, new: true, setDefaultsOnInsert: false },
+          {
+            upsert: true,
+            returnDocument: "after",
+            setDefaultsOnInsert: false,
+            updatePipeline: true,
+          },
         ).lean();
         return doc?.count ?? 1;
       } catch (error) {
@@ -120,11 +129,17 @@ export async function enforceRateLimit(
   limit = 10,
   windowMs = 60_000,
   subject?: string | string[],
+  options: RateLimitOptions = {},
 ) {
   const now = Date.now();
-  const keys = [`${route}:ip:${getClientIp(request)}`];
+  const clientIp = getClientIp(request);
   const subjects = (Array.isArray(subject) ? subject : [subject])
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  if (clientIp === "unknown" && options.skipUnknownIp && subjects.length === 0) {
+    throw new Error("A subject is required when the client IP is unknown.");
+  }
+  const keys =
+    clientIp === "unknown" && options.skipUnknownIp ? [] : [`${route}:ip:${clientIp}`];
   for (const value of subjects) {
     keys.push(`${route}:subject:${hashSubject(route, value)}`);
   }

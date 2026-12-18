@@ -126,3 +126,33 @@ test("malformed forwarding headers fall back to a shared bucket", async () => {
     (error) => error.status === 429,
   );
 });
+
+test("unknown-IP limits can be isolated by a server-issued client subject", async () => {
+  const keys = [];
+  setRateLimitStore({
+    async increment(key, _windowMs, now) {
+      keys.push(key);
+      return memoryRateLimitStore.increment(key, 1_000, now);
+    },
+  });
+  const request = requestWithForwardedFor(undefined);
+  const options = { skipUnknownIp: true };
+
+  await enforceRateLimit(request, "google-start", 1, 60_000, "client-a", options);
+  await enforceRateLimit(request, "google-start", 1, 60_000, "client-b", options);
+  await assert.rejects(
+    enforceRateLimit(request, "google-start", 1, 60_000, "client-a", options),
+    (error) => error.status === 429 && error.code === "RATE_LIMITED",
+  );
+  assert.equal(keys.length, 3);
+  assert.ok(keys.every((key) => !key.includes(":ip:unknown")));
+});
+
+test("unknown-IP limiting cannot be skipped without a stable subject", async () => {
+  await assert.rejects(
+    enforceRateLimit(requestWithForwardedFor(undefined), "google-start", 1, 60_000, undefined, {
+      skipUnknownIp: true,
+    }),
+    /subject is required/i,
+  );
+});

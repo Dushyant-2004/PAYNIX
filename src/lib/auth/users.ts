@@ -110,7 +110,7 @@ export async function resolveGoogleUser(
             ...(byEmail.emailVerified ? {} : verifiedEmailFields()),
           },
         },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       );
       if (updated) return { user: updated };
       return { error: "google_conflict" };

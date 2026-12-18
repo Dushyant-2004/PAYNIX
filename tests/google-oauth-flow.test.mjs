@@ -5,7 +5,8 @@ import { GoogleOAuthFlowModel, consumeGoogleOAuthFlow } from "@/lib/db/models/go
 test("Google OAuth callback flow is consumed atomically and cannot be reused", async () => {
   let active = true;
   const original = GoogleOAuthFlowModel.findOneAndUpdate;
-  GoogleOAuthFlowModel.findOneAndUpdate = async (filter, update) => {
+  GoogleOAuthFlowModel.findOneAndUpdate = async (filter, update, options) => {
+    assert.equal(options.returnDocument, "after");
     if (!active) return null;
     if (filter.stateHash !== "state-hash" || filter.nonceHash !== "nonce-hash") return null;
     active = false;

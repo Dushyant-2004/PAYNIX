@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { ApiError } from "@/lib/api/api-error";
 import {
   createGoogleOAuthFlow,
   getGoogleOidcConfig,
@@ -9,6 +10,7 @@ import {
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { GoogleOAuthFlowModel } from "@/lib/db/models/google-oauth-flow.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { getRateLimitClientId } from "@/lib/security/rate-limit-client";
 import { getEnvironment } from "@/lib/validation/env";
 
 export const runtime = "nodejs";
@@ -17,9 +19,19 @@ const OAUTH_FLOW_COOKIE = "paynix_oauth_flow";
 
 export async function GET(request: Request) {
   try {
-    await enforceRateLimit(request, "google-start", 20);
-  } catch {
-    return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
+    await enforceRateLimit(
+      request,
+      "google-start",
+      20,
+      60_000,
+      await getRateLimitClientId(),
+      { skipUnknownIp: process.env.NODE_ENV !== "production" },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+      return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
+    }
+    throw error;
   }
   const env = getEnvironment();
   const origin = env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;

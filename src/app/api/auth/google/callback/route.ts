@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { ApiError } from "@/lib/api/api-error";
 import {
   GoogleIdTokenError,
   getGoogleOidcConfig,
@@ -11,6 +12,7 @@ import {
 import { createSession, getAuthenticatedUser } from "@/lib/auth/session";
 import { resolveGoogleUser } from "@/lib/auth/users";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { getRateLimitClientId } from "@/lib/security/rate-limit-client";
 import { getEnvironment } from "@/lib/validation/env";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { consumeGoogleOAuthFlow } from "@/lib/db/models/google-oauth-flow.model";
@@ -31,9 +33,19 @@ function clearOAuthFlowCookie(cookieStore: Awaited<ReturnType<typeof cookies>>) 
 
 export async function GET(request: Request) {
   try {
-    await enforceRateLimit(request, "google-callback", 20);
-  } catch {
-    return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
+    await enforceRateLimit(
+      request,
+      "google-callback",
+      20,
+      60_000,
+      await getRateLimitClientId(),
+      { skipUnknownIp: process.env.NODE_ENV !== "production" },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+      return NextResponse.redirect(new URL("/login?error=rate_limited", request.url));
+    }
+    throw error;
   }
   const env = getEnvironment();
   const origin = env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
