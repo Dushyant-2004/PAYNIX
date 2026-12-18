@@ -72,7 +72,6 @@ const actionCards = [
     description: "Prepare a recipient, amount and token. Saves a database record — no funds are sent.",
     cta: "New payment",
     href: "/dashboard/payments",
-    primary: true,
   },
   {
     icon: Users,
@@ -80,7 +79,6 @@ const actionCards = [
     description: "Keep employee roles, salaries and wallet addresses in one workspace.",
     cta: "Manage employees",
     href: "/dashboard/employees",
-    primary: false,
   },
   {
     icon: Wallet,
@@ -88,7 +86,6 @@ const actionCards = [
     description: "Create a payroll draft from selected employee records. Nothing is sent automatically.",
     cta: "Open payroll",
     href: "/dashboard/payroll",
-    primary: false,
   },
 ];
 
@@ -97,6 +94,9 @@ export function DashboardOverview({ name }: { name: string }) {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [paymentsCount, setPaymentsCount] = useState<number | null>(null);
   const [employeesCount, setEmployeesCount] = useState<number | null>(null);
+  const [walletBalance, setWalletBalance] = useState<{ formatted: string; symbol: string } | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState(true);
+  const [balanceError, setBalanceError] = useState("");
   const [activityLoading, setActivityLoading] = useState(true);
   const [activityError, setActivityError] = useState("");
   const firstName = name.split(" ")[0] || "there";
@@ -117,6 +117,33 @@ export function DashboardOverview({ name }: { name: string }) {
         if (!cancelled) setActivityError("Activity could not be loaded right now.");
       } finally {
         if (!cancelled) setActivityLoading(false);
+      }
+      try {
+        const response = await fetch("/api/wallet/balance", { cache: "no-store" });
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(
+            isRecord(body) && isRecord(body.error) && typeof body.error.message === "string"
+              ? body.error.message
+              : "Live wallet balance is unavailable.",
+          );
+        }
+        if (!cancelled && isRecord(body) && isRecord(body.balance)) {
+          const { formatted, symbol } = body.balance;
+          if (typeof formatted === "string" && typeof symbol === "string") {
+            setWalletBalance({ formatted, symbol });
+          }
+        }
+      } catch (balanceLoadError) {
+        if (!cancelled) {
+          setBalanceError(
+            balanceLoadError instanceof Error
+              ? balanceLoadError.message
+              : "Live wallet balance is unavailable.",
+          );
+        }
+      } finally {
+        if (!cancelled) setBalanceLoading(false);
       }
       try {
         const response = await fetch("/api/employees?limit=1", { cache: "no-store" });
@@ -142,12 +169,18 @@ export function DashboardOverview({ name }: { name: string }) {
       <div className="dash-rise dash-rise-delay-1 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-mutedtext">Available balance <span className="ml-1 rounded-md border border-edge bg-mist px-1.5 py-0.5 text-[0.58rem] font-medium tracking-[0.08em] text-mutedtext">DEMO</span></p>
+            <p className="text-sm text-mutedtext">Available balance</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><Wallet className="size-[18px]" /></span>
           </div>
           <div className="mt-1 flex items-center gap-2">
             <p className="font-mono text-2xl font-bold tracking-[-0.03em] text-inktext sm:text-[1.7rem]" aria-live="polite">
-              {showBalance ? "$12,840.00" : "••••••••"}
+              {showBalance && walletBalance
+                ? `${walletBalance.formatted} ${walletBalance.symbol}`
+                : showBalance && balanceLoading
+                  ? "Loading…"
+                  : showBalance
+                    ? "—"
+                    : "••••••••"}
             </p>
             <button
               aria-label={showBalance ? "Hide balance" : "Show balance"}
@@ -159,7 +192,10 @@ export function DashboardOverview({ name }: { name: string }) {
               {showBalance ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
             </button>
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Illustrative value · no wallet connected</p>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext">
+            <span aria-hidden="true" className={`size-1.5 rounded-full ${balanceError ? "bg-danger" : "bg-leaf"}`} />
+            {balanceError || `Live balance · BNB Smart Chain Testnet`}
+          </p>
         </section>
 
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
@@ -194,13 +230,13 @@ export function DashboardOverview({ name }: { name: string }) {
         <h2 className="text-base font-semibold text-inktext">Get the most out of PAYNIX</h2>
         <p className="mt-1 text-sm text-mutedtext">Complete these steps to unlock the full power of your workspace.</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {actionCards.map(({ icon: Icon, title, description, cta, href, primary }) => (
+          {actionCards.map(({ icon: Icon, title, description, cta, href }) => (
             <div className="flex flex-col rounded-xl border border-edge bg-mist/60 p-5" key={title}>
               <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-leaf-soft text-leaf-dark"><Icon className="size-[18px]" /></span>
               <h3 className="mt-4 text-sm font-semibold text-inktext">{title}</h3>
               <p className="mt-1.5 flex-1 text-xs leading-5 text-mutedtext">{description}</p>
               <Link
-                className={`mt-4 inline-flex h-9 w-fit items-center justify-center rounded-lg px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${primary ? "bg-leaf text-white hover:bg-leaf-dark" : "bg-leaf-soft text-leaf-dark hover:bg-leaf-line"}`}
+                className="mt-4 inline-flex h-9 w-fit items-center justify-center rounded-lg bg-leaf-soft px-3.5 text-xs font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 href={href}
               >
                 {cta}
@@ -241,7 +277,7 @@ export function DashboardOverview({ name }: { name: string }) {
               </span>
               <p className="mt-4 text-sm font-medium text-inktext">No activity yet.</p>
               <p className="mt-1 text-xs leading-5 text-mutedtext">Payment records you create will appear here.</p>
-              <Link className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-leaf px-3.5 text-xs font-medium text-white transition-colors hover:bg-leaf-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface" href="/dashboard/payments">
+              <Link className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-leaf-soft px-3.5 text-xs font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface" href="/dashboard/payments">
                 Prepare payment <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -274,7 +310,7 @@ export function DashboardOverview({ name }: { name: string }) {
           </span>
           <h2 className="mt-4 text-base font-semibold text-inktext">Your security is our priority</h2>
           <p className="mt-2 max-w-xs text-sm leading-6 text-mutedtext">
-            Sessions are protected and records stay scoped to your account. Wallet connection and FHE encryption are not enabled yet.
+            Sessions are protected, records stay scoped to your account, and your wallet ownership is verified. FHE encryption is not enabled yet.
           </p>
           <Link className="mt-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/settings">
             Account settings <ArrowRight className="size-4" aria-hidden="true" />

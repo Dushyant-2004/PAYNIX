@@ -17,7 +17,13 @@ export default async function DashboardLayout({
   if (stage !== "complete") redirect(pathForStage(stage));
 
   return (
-    <DashboardShell user={{ name: user.name, email: user.email }}>
+    <DashboardShell
+      user={{
+        name: user.name,
+        email: user.email,
+        walletAddress: user.walletAddress ?? null,
+      }}
+    >
       {children}
     </DashboardShell>
   );

@@ -40,7 +40,7 @@ export function DashboardShell({
   user,
   children,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; walletAddress?: string | null };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -75,6 +75,8 @@ export function DashboardShell({
     item.label.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const initial = user.name.slice(0, 1).toUpperCase();
+  const walletAddress = user.walletAddress ?? "";
+  const shortWallet = walletAddress ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}` : "";
 
   async function signOut() {
     setError("");
@@ -291,8 +293,19 @@ export function DashboardShell({
           </form>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-2 rounded-full border border-edge bg-mist px-3 py-1.5 text-[0.68rem] text-mutedtext lg:inline-flex">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-olive" /> Wallet not connected
+            <span
+              className="hidden items-center gap-2 rounded-full border border-edge bg-mist px-3 py-1.5 text-[0.68rem] text-mutedtext lg:inline-flex"
+              title={walletAddress || undefined}
+            >
+              <span className={`size-1.5 rounded-full ${walletAddress ? "bg-leaf" : "bg-olive"}`} aria-hidden="true" />
+              {walletAddress ? (
+                <>
+                  <span className="sr-only">Wallet connected: </span>
+                  <span className="font-mono text-inktext">{shortWallet}</span>
+                </>
+              ) : (
+                "Wallet not connected"
+              )}
             </span>
             <Link
               aria-label="Notifications and activity"

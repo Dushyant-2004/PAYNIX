@@ -38,11 +38,18 @@ type EmployeeDraft = {
   role: string;
 };
 
+export type WalletDetails = {
+  address: string;
+  provider: string;
+  chainId: number;
+  verifiedAt: string;
+};
+
 const sectionTitles: Record<WorkspaceSection, { title: string; subtitle: string }> = {
   payments: { title: "Payments", subtitle: "Prepare payment records. No blockchain transfer is executed." },
   payroll: { title: "Payroll", subtitle: "Create a draft from employee salary records. No payroll is sent." },
   employees: { title: "Employees", subtitle: "Manage employee records for your account." },
-  wallet: { title: "Wallet", subtitle: "Wallet connectivity is not available in Phase 1." },
+  wallet: { title: "Wallet", subtitle: "Verified wallet details for your account." },
   activity: { title: "Activity", subtitle: "Review records created in your PAYNIX account." },
   settings: { title: "Settings", subtitle: "Manage your profile and account information." },
 };
@@ -93,7 +100,13 @@ function errorText(value: unknown, fallback: string) {
   return fallback;
 }
 
-export function DataWorkspace({ section }: { section: WorkspaceSection }) {
+export function DataWorkspace({
+  section,
+  wallet,
+}: {
+  section: WorkspaceSection;
+  wallet?: WalletDetails;
+}) {
   const router = useRouter();
   const [rows, setRows] = useState<WorkspaceRow[]>([]);
   const [employees, setEmployees] = useState<WorkspaceRow[]>([]);
@@ -250,13 +263,40 @@ export function DataWorkspace({ section }: { section: WorkspaceSection }) {
           <div className="grid size-12 place-items-center rounded-2xl border border-line bg-ink text-lime">
             <ArrowUpRight size={21} aria-hidden="true" />
           </div>
-          <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-paper">Wallet connection is planned</h2>
+          <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-paper">Verified wallet</h2>
           <p className="mt-3 max-w-xl text-sm leading-7 text-ash">
-            No wallet provider is connected in this release. PAYNIX will never ask you to paste a seed phrase or private key. Token balances and network details are not available yet.
+            Wallet ownership is verified for this account. PAYNIX stores only your public address and verification details; it never holds your keys or sends transactions.
           </p>
+          {wallet?.address ? (
+            <dl className="mt-6 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-xs sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Address</dt>
+                <dd className="mt-1.5 break-all font-mono text-paper">{wallet.address}</dd>
+              </div>
+              <div>
+                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Provider</dt>
+                <dd className="mt-1.5 text-paper">{wallet.provider}</dd>
+              </div>
+              <div>
+                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Network</dt>
+                <dd className="mt-1.5 text-paper">BNB Smart Chain Testnet · {wallet.chainId}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Verification</dt>
+                <dd className="mt-1.5 flex items-center gap-1.5 text-paper">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-lime" />
+                  Signature verified{wallet.verifiedAt ? ` · ${wallet.verifiedAt}` : ""}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-6 rounded-2xl border border-line bg-ink p-4 text-xs leading-5 text-ash">
+              No verified wallet is linked to this account.
+            </p>
+          )}
           <div className="mt-6 rounded-2xl border border-line bg-ink p-4 text-xs leading-5 text-ash">
             <span className="mr-2 inline-block size-1.5 rounded-full bg-olive align-middle" aria-hidden="true" />
-            MongoDB records are not encrypted with FHE. Avoid entering sensitive financial or wallet information.
+            MongoDB records are not encrypted with FHE. Avoid entering sensitive financial information.
           </div>
         </section>
       ) : (

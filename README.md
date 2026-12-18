@@ -94,6 +94,7 @@ npm start
 | GET | `/api/auth/google/callback` | Complete Google OAuth and create a session |
 | POST | `/api/wallet/nonce` | Issue a single-use wallet verification message |
 | POST | `/api/wallet/verify` | Verify a MetaMask signature and save the wallet |
+| GET | `/api/wallet/balance` | Load the verified wallet's live testnet balance |
 | POST | `/api/onboarding/complete` | Mark onboarding complete after wallet verification |
 | GET, POST | `/api/payments` | List or create account-scoped payment records |
 | GET | `/api/payments/[id]` | Read an owned payment record |
