@@ -19,6 +19,7 @@ export interface PayrollItemRecord {
   walletAddress: string;
   salaryFrequency: PayrollFrequency;
   amount: string;
+  currency: PayrollCurrency;
 }
 
 export interface PayrollStatusEventRecord {
@@ -91,6 +92,13 @@ const payrollItemSchema = new Schema<PayrollItemRecord>(
       type: String,
       required: true,
       match: /^(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/,
+    },
+    currency: {
+      type: String,
+      required: true,
+      uppercase: true,
+      enum: [...SUPPORTED_PAYROLL_CURRENCIES],
+      default: "USD",
     },
   },
   { _id: false },

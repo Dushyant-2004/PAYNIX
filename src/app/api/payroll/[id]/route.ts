@@ -4,6 +4,7 @@ import { assertObjectId } from "@/lib/api/request";
 import { requireOnboardedUser } from "@/lib/auth/authorization";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { PayrollModel } from "@/lib/db/models/payroll.model";
+import { serializePayrollDetail } from "@/lib/payroll/presentation";
 
 export const runtime = "nodejs";
 
@@ -28,14 +29,7 @@ export function GET(
     }
 
     return NextResponse.json({
-      payroll: {
-        id: payroll._id.toString(),
-        employeeIds: payroll.employeeIds.map((employeeId) => employeeId.toString()),
-        totalAmount: payroll.totalAmount,
-        status: payroll.status,
-        reference: payroll.reference,
-        createdAt: payroll.createdAt.toISOString(),
-      },
+      payroll: serializePayrollDetail(payroll),
     });
   });
 }

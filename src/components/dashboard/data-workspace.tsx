@@ -2,11 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   PAYROLL_FREQUENCIES,
   PAYROLL_FREQUENCY_LABELS,
+  PAYROLL_RUN_TYPE_LABELS,
+  PAYROLL_RUN_TYPES,
   type PayrollFrequency,
+  type PayrollRunType,
 } from "@/lib/payroll/constants";
 
 export type WorkspaceSection =
@@ -33,6 +36,11 @@ type WorkspaceRow = {
   walletAddress?: string;
   totalAmount?: string;
   employeeCount?: number;
+  runType?: PayrollRunType;
+  frequency?: PayrollFrequency;
+  periodStart?: string;
+  periodEnd?: string;
+  payDate?: string;
   createdAt?: string;
   reference?: string;
 };
@@ -46,6 +54,45 @@ type EmployeeDraft = {
   role: string;
 };
 
+type PayrollDraft = {
+  runType: PayrollRunType;
+  frequency: PayrollFrequency;
+  periodStart: string;
+  periodEnd: string;
+  payDate: string;
+  reason: string;
+  correctsPayrollId: string;
+};
+
+type PayrollReviewItem = {
+  employeeId: string | null;
+  name: string;
+  email: string;
+  walletAddress: string;
+  role: string;
+  salaryFrequency: PayrollFrequency;
+  amount: string;
+  currency: string;
+};
+
+type PayrollReview = {
+  id: string;
+  employeeCount: number;
+  totalAmount: string;
+  status: string;
+  reference: string;
+  runType: PayrollRunType;
+  frequency: PayrollFrequency;
+  periodStart: string;
+  periodEnd: string;
+  payDate: string;
+  currency: string;
+  createdAt: string;
+  reason: string | null;
+  correctsPayrollId: string | null;
+  items: PayrollReviewItem[];
+};
+
 function emptyEmployee(): EmployeeDraft {
   return {
     name: "",
@@ -57,10 +104,36 @@ function emptyEmployee(): EmployeeDraft {
   };
 }
 
+function defaultPayrollDraft(): PayrollDraft {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const monthText = String(month + 1).padStart(2, "0");
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const nextMonth = new Date(Date.UTC(year, month + 1, 1));
+  const nextMonthText = String(nextMonth.getUTCMonth() + 1).padStart(2, "0");
+  return {
+    runType: "regular",
+    frequency: "monthly",
+    periodStart: `${year}-${monthText}-01`,
+    periodEnd: `${year}-${monthText}-${String(lastDay).padStart(2, "0")}`,
+    payDate: `${nextMonth.getUTCFullYear()}-${nextMonthText}-01`,
+    reason: "",
+    correctsPayrollId: "",
+  };
+}
+
 function isPayrollFrequency(value: unknown): value is PayrollFrequency {
   return (
     typeof value === "string" &&
     (PAYROLL_FREQUENCIES as readonly string[]).includes(value)
+  );
+}
+
+function isPayrollRunType(value: unknown): value is PayrollRunType {
+  return (
+    typeof value === "string" &&
+    (PAYROLL_RUN_TYPES as readonly string[]).includes(value)
   );
 }
 
@@ -111,10 +184,73 @@ function parseRows(value: unknown): WorkspaceRow[] {
       ...(typeof item.walletAddress === "string" ? { walletAddress: item.walletAddress } : {}),
       ...(typeof item.totalAmount === "string" ? { totalAmount: item.totalAmount } : {}),
       ...(typeof item.employeeCount === "number" ? { employeeCount: item.employeeCount } : {}),
+      ...(isPayrollRunType(item.runType) ? { runType: item.runType } : {}),
+      ...(isPayrollFrequency(item.frequency) ? { frequency: item.frequency } : {}),
+      ...(typeof item.periodStart === "string" ? { periodStart: item.periodStart } : {}),
+      ...(typeof item.periodEnd === "string" ? { periodEnd: item.periodEnd } : {}),
+      ...(typeof item.payDate === "string" ? { payDate: item.payDate } : {}),
       ...(typeof item.createdAt === "string" ? { createdAt: item.createdAt } : {}),
       ...(typeof item.reference === "string" ? { reference: item.reference } : {}),
     }];
   });
+}
+
+function parsePayrollReview(value: unknown): PayrollReview | null {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.totalAmount !== "string" ||
+    typeof value.status !== "string" ||
+    typeof value.reference !== "string"
+  ) {
+    return null;
+  }
+
+  const items = Array.isArray(value.items)
+    ? value.items.flatMap((item): PayrollReviewItem[] => {
+        if (
+          !isRecord(item) ||
+          typeof item.name !== "string" ||
+          typeof item.email !== "string" ||
+          typeof item.role !== "string" ||
+          typeof item.amount !== "string"
+        ) {
+          return [];
+        }
+        return [{
+          employeeId: typeof item.employeeId === "string" ? item.employeeId : null,
+          name: item.name,
+          email: item.email,
+          walletAddress: typeof item.walletAddress === "string" ? item.walletAddress : "",
+          role: item.role,
+          salaryFrequency: isPayrollFrequency(item.salaryFrequency)
+            ? item.salaryFrequency
+            : "monthly",
+          amount: item.amount,
+          currency: typeof item.currency === "string" ? item.currency : "USD",
+        }];
+      })
+    : [];
+
+  return {
+    id: value.id,
+    employeeCount:
+      typeof value.employeeCount === "number" ? value.employeeCount : items.length,
+    totalAmount: value.totalAmount,
+    status: value.status,
+    reference: value.reference,
+    runType: isPayrollRunType(value.runType) ? value.runType : "regular",
+    frequency: isPayrollFrequency(value.frequency) ? value.frequency : "monthly",
+    periodStart: typeof value.periodStart === "string" ? value.periodStart : "",
+    periodEnd: typeof value.periodEnd === "string" ? value.periodEnd : "",
+    payDate: typeof value.payDate === "string" ? value.payDate : "",
+    currency: typeof value.currency === "string" ? value.currency : "USD",
+    createdAt: typeof value.createdAt === "string" ? value.createdAt : "",
+    reason: typeof value.reason === "string" ? value.reason : null,
+    correctsPayrollId:
+      typeof value.correctsPayrollId === "string" ? value.correctsPayrollId : null,
+    items,
+  };
 }
 
 function errorText(value: unknown, fallback: string) {
@@ -126,6 +262,84 @@ function errorText(value: unknown, fallback: string) {
     return value.error.message;
   }
   return fallback;
+}
+
+function PayrollDraftReview({
+  payroll,
+  onClose,
+}: {
+  payroll: PayrollReview;
+  onClose: () => void;
+}) {
+  return (
+    <section className="dash-rise dash-rise-delay-2 rounded-3xl border border-line bg-ink-2 p-5 md:p-6 xl:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-olive">Payroll draft review</p>
+          <h2 className="mt-2 text-xl font-medium text-paper">
+            {PAYROLL_RUN_TYPE_LABELS[payroll.runType]} payroll · {PAYROLL_FREQUENCY_LABELS[payroll.frequency]}
+          </h2>
+          <p className="mt-1 break-all text-sm text-ash">Reference {payroll.reference}</p>
+        </div>
+        <span className="rounded-full border border-line px-2.5 py-1 text-xs capitalize text-ash">{payroll.status}</span>
+      </div>
+
+      <dl className="mt-5 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Pay period</dt>
+          <dd className="mt-1.5 text-paper">{payroll.periodStart || "—"} to {payroll.periodEnd || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Pay date</dt>
+          <dd className="mt-1.5 text-paper">{payroll.payDate || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Total amount</dt>
+          <dd className="mt-1.5 font-mono text-paper">{payroll.totalAmount} {payroll.currency}</dd>
+        </div>
+        {payroll.reason && (
+          <div className="sm:col-span-3">
+            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Reason</dt>
+            <dd className="mt-1.5 text-paper/85">{payroll.reason}</dd>
+          </div>
+        )}
+        {payroll.correctsPayrollId && (
+          <div className="sm:col-span-3">
+            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Corrects payroll</dt>
+            <dd className="mt-1.5 break-all font-mono text-paper/85">{payroll.correctsPayrollId}</dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="mt-5">
+        <h3 className="text-sm font-medium text-paper">Selected employees ({payroll.items.length})</h3>
+        {payroll.items.length === 0 ? (
+          <p className="mt-2 rounded-2xl border border-line bg-ink p-4 text-sm text-ash">No employee snapshots are available for this draft.</p>
+        ) : (
+          <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-ink">
+            {payroll.items.map((item, index) => (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" key={`${item.employeeId ?? item.email}-${index}`}>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-paper">{item.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-ash">
+                    {item.role} · {item.email}
+                    {item.walletAddress ? ` · ${item.walletAddress}` : ""}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-sm text-paper">{item.amount} {item.currency}</p>
+                  <p className="mt-0.5 text-xs text-ash">{PAYROLL_FREQUENCY_LABELS[item.salaryFrequency]} · gross per pay period</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="mt-4 text-xs leading-5 text-ash">Draft only. This view does not approve, process, or execute payments.</p>
+      <button className={`${quietButton} mt-4`} onClick={onClose} type="button">Close review</button>
+    </section>
+  );
 }
 
 export function DataWorkspace({
@@ -143,6 +357,9 @@ export function DataWorkspace({
   const [name, setName] = useState("");
   const [payment, setPayment] = useState({ receiver: "", amount: "", tokenSymbol: "USDC", description: "" });
   const [employee, setEmployee] = useState<EmployeeDraft>(emptyEmployee);
+  const [payroll, setPayroll] = useState<PayrollDraft>(defaultPayrollDraft);
+  const [payrollIdempotencyKey, setPayrollIdempotencyKey] = useState("");
+  const [reviewPayroll, setReviewPayroll] = useState<PayrollReview | null>(null);
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(section !== "wallet");
   const [submitting, setSubmitting] = useState(false);
@@ -216,8 +433,35 @@ export function DataWorkspace({
         setNotice(editingId ? "Employee updated." : "Employee added.");
       } else if (section === "payroll") {
         if (selectedEmployeeIds.length === 0) throw new Error("Select at least one employee.");
-        const body = await sendJson("/api/payroll", "POST", { employeeIds: selectedEmployeeIds });
+        if (payroll.runType === "correction" && !payroll.correctsPayrollId) {
+          throw new Error("Select the payroll this correction belongs to.");
+        }
+        if (payroll.runType !== "regular" && !payroll.reason.trim()) {
+          throw new Error("Enter a reason for this payroll run.");
+        }
+
+        const idempotencyKey = payrollIdempotencyKey || crypto.randomUUID();
+        setPayrollIdempotencyKey(idempotencyKey);
+        const body = await sendJson("/api/payroll", "POST", {
+          runType: payroll.runType,
+          frequency: payroll.frequency,
+          periodStart: payroll.periodStart,
+          periodEnd: payroll.periodEnd,
+          payDate: payroll.payDate,
+          employeeIds: selectedEmployeeIds,
+          idempotencyKey,
+          ...(payroll.reason.trim() ? { reason: payroll.reason.trim() } : {}),
+          ...(payroll.runType === "correction"
+            ? { correctsPayrollId: payroll.correctsPayrollId }
+            : {}),
+        });
         setSelectedEmployeeIds([]);
+        setPayrollIdempotencyKey("");
+        setPayroll((current) => ({ ...current, reason: "", correctsPayrollId: "" }));
+        if (isRecord(body) && isRecord(body.payroll)) {
+          const detail = parsePayrollReview(body.payroll);
+          if (detail) setReviewPayroll(detail);
+        }
         setNotice(isRecord(body) && typeof body.notice === "string" ? body.notice : "Payroll draft created.");
       } else if (section === "settings") {
         await sendJson("/api/settings", "PATCH", { name });
@@ -241,6 +485,43 @@ export function DataWorkspace({
       await loadWorkspace();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Employee could not be removed.");
+    }
+  }
+
+  function updatePayroll(patch: Partial<PayrollDraft>) {
+    setPayroll((current) => ({ ...current, ...patch }));
+    setPayrollIdempotencyKey("");
+  }
+
+  function updatePayrollFrequency(frequency: PayrollFrequency) {
+    setPayroll((current) => ({ ...current, frequency }));
+    setSelectedEmployeeIds((current) =>
+      current.filter((id) => {
+        const selected = employees.find((item) => item.id === id);
+        return (selected?.salaryFrequency ?? "monthly") === frequency;
+      }),
+    );
+    setPayrollIdempotencyKey("");
+  }
+
+  function togglePayrollEmployee(id: string, checked: boolean) {
+    setSelectedEmployeeIds((current) =>
+      checked ? [...current, id] : current.filter((employeeId) => employeeId !== id),
+    );
+    setPayrollIdempotencyKey("");
+  }
+
+  async function openPayrollReview(id: string) {
+    setError("");
+    try {
+      const response = await fetch(`/api/payroll/${id}`, { cache: "no-store" });
+      const body: unknown = await response.json();
+      if (!response.ok) throw new Error(errorText(body, "Unable to load payroll draft."));
+      const detail = isRecord(body) ? parsePayrollReview(body.payroll) : null;
+      if (!detail) throw new Error("Unable to read payroll draft.");
+      setReviewPayroll(detail);
+    } catch (reviewError) {
+      setError(reviewError instanceof Error ? reviewError.message : "Unable to load payroll draft.");
     }
   }
 
@@ -359,12 +640,20 @@ export function DataWorkspace({
                 {filteredRows.map((row) => (
                   <div className="flex flex-wrap items-center gap-3 py-4" key={row.id}>
                     <div className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-ink text-olive">
-                      {section === "employees" ? <span className="text-sm font-medium text-paper">{row.name?.slice(0, 1)}</span> : row.status === "incoming" ? <ArrowDownLeft size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
+                      {section === "employees" ? <span className="text-sm font-medium text-paper">{row.name?.slice(0, 1)}</span> : section === "payroll" ? <FileText size={15} aria-hidden="true" /> : row.status === "incoming" ? <ArrowDownLeft size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
                     </div>
                     <div className="min-w-[140px] flex-1">
-                      <p className="truncate text-base font-medium text-paper">{row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}</p>
+                      <p className="truncate text-base font-medium text-paper">
+                        {section === "payroll"
+                          ? `${row.employeeCount ?? 0} employees · ${PAYROLL_RUN_TYPE_LABELS[row.runType ?? "regular"]}`
+                          : row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}
+                      </p>
                       <p className="mt-1 truncate text-sm text-ash">
-                        {section === "employees" ? `${row.role ?? "Employee"} · ${row.email ?? ""}` : row.description || row.status || (row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "Record")}
+                        {section === "employees"
+                          ? `${row.role ?? "Employee"} · ${row.email ?? ""}`
+                          : section === "payroll"
+                            ? `${row.periodStart ?? "—"} to ${row.periodEnd ?? "—"}${row.payDate ? ` · pay ${row.payDate}` : ""}`
+                            : row.description || row.status || (row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "Record")}
                       </p>
                     </div>
                     <div className="text-right">
@@ -379,8 +668,13 @@ export function DataWorkspace({
                         </>
                       ) : (
                         <>
-                          <p className="font-mono text-base text-paper">{row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
-                          {row.status && <p className="mt-1 text-xs capitalize text-ash">{row.status}</p>}
+                          <p className="font-mono text-base text-paper">{row.totalAmount ? `${row.totalAmount} ${row.currency ?? "USD"}` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
+                          {row.status && (
+                            <p className="mt-1 text-xs capitalize text-ash">
+                              {row.status}
+                              {section === "payroll" && ` · ${PAYROLL_FREQUENCY_LABELS[row.frequency ?? "monthly"]}`}
+                            </p>
+                          )}
                         </>
                       )}
                     </div>
@@ -389,6 +683,9 @@ export function DataWorkspace({
                         <button aria-label={`Edit ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-lg text-ash transition-colors hover:bg-ink hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime" onClick={() => startEditing(row)} type="button"><Pencil size={14} aria-hidden="true" /></button>
                         <button aria-label={`Remove ${row.name ?? "employee"}`} className="grid size-8 place-items-center rounded-lg text-ash transition-colors hover:bg-ink hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime" onClick={() => void removeEmployee(row.id)} type="button"><Trash2 size={14} aria-hidden="true" /></button>
                       </div>
+                    )}
+                    {section === "payroll" && (
+                      <button aria-label={`Review payroll draft ${row.reference ?? row.id}`} className="grid size-8 place-items-center rounded-lg text-ash transition-colors hover:bg-ink hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime" onClick={() => void openPayrollReview(row.id)} type="button"><Eye size={14} aria-hidden="true" /></button>
                     )}
                   </div>
                 ))}
@@ -436,26 +733,97 @@ export function DataWorkspace({
                   </>
                 )}
                 {section === "payroll" && (
-                  <fieldset className="max-h-64 space-y-2 overflow-auto rounded-xl border border-line p-3">
-                    <legend className="px-1 text-sm text-ash">Select employees</legend>
-                    {employees.length === 0 ? (
-                      <p className="py-3 text-sm text-ash">Add employees before creating payroll.</p>
-                    ) : employees.map((item) => (
-                      <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm text-paper/85" key={item.id}>
-                        <span className="flex items-center gap-2"><input className="accent-lime" checked={selectedEmployeeIds.includes(item.id)} onChange={(event) => setSelectedEmployeeIds(event.target.checked ? [...selectedEmployeeIds, item.id] : selectedEmployeeIds.filter((id) => id !== item.id))} type="checkbox" />{item.name} <span className="text-ash">{item.role}</span></span>
-                        <span className="font-mono text-ash">{item.salaryAmount} USD</span>
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm text-ash">
+                        Run type
+                        <select className={`${inputClass} mt-2`} onChange={(event) => updatePayroll({ runType: event.target.value as PayrollRunType })} required value={payroll.runType}>
+                          {PAYROLL_RUN_TYPES.map((runType) => (
+                            <option key={runType} value={runType}>{PAYROLL_RUN_TYPE_LABELS[runType]}</option>
+                          ))}
+                        </select>
                       </label>
-                    ))}
-                  </fieldset>
+                      <label className="block text-sm text-ash">
+                        Pay frequency
+                        <select className={`${inputClass} mt-2`} onChange={(event) => updatePayrollFrequency(event.target.value as PayrollFrequency)} required value={payroll.frequency}>
+                          {PAYROLL_FREQUENCIES.map((frequency) => (
+                            <option key={frequency} value={frequency}>{PAYROLL_FREQUENCY_LABELS[frequency]}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm text-ash">
+                        Period start
+                        <input className={`${inputClass} mt-2`} onChange={(event) => updatePayroll({ periodStart: event.target.value })} required type="date" value={payroll.periodStart} />
+                      </label>
+                      <label className="block text-sm text-ash">
+                        Period end
+                        <input className={`${inputClass} mt-2`} onChange={(event) => updatePayroll({ periodEnd: event.target.value })} required type="date" value={payroll.periodEnd} />
+                      </label>
+                    </div>
+                    <label className="block text-sm text-ash">
+                      Pay date
+                      <input className={`${inputClass} mt-2`} onChange={(event) => updatePayroll({ payDate: event.target.value })} required type="date" value={payroll.payDate} />
+                    </label>
+                    {payroll.runType === "correction" && (
+                      <label className="block text-sm text-ash">
+                        Original payroll
+                        <select className={`${inputClass} mt-2`} onChange={(event) => updatePayroll({ correctsPayrollId: event.target.value })} required value={payroll.correctsPayrollId}>
+                          <option value="">Select a payroll draft</option>
+                          {rows.map((row) => (
+                            <option key={row.id} value={row.id}>
+                              {(row.reference ?? row.id).slice(0, 18)} · {row.periodStart ?? "—"} to {row.periodEnd ?? "—"} · {row.totalAmount ?? "—"} {row.currency ?? "USD"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <label className="block text-sm text-ash">
+                      Reason {payroll.runType === "regular" ? <span className="text-ash/60">(optional)</span> : <span className="text-danger">(required)</span>}
+                      <input className={`${inputClass} mt-2`} maxLength={300} minLength={3} onChange={(event) => updatePayroll({ reason: event.target.value })} required={payroll.runType !== "regular"} value={payroll.reason} />
+                    </label>
+                    <fieldset className="max-h-64 space-y-2 overflow-auto rounded-xl border border-line p-3">
+                      <legend className="px-1 text-sm text-ash">Select employees ({selectedEmployeeIds.length} selected)</legend>
+                      {employees.length === 0 ? (
+                        <p className="py-3 text-sm text-ash">Add employees before creating payroll.</p>
+                      ) : employees.map((item) => {
+                        const employeeFrequency = item.salaryFrequency ?? "monthly";
+                        const employeeCurrency = item.currency ?? "USD";
+                        const matches = employeeFrequency === payroll.frequency && employeeCurrency === "USD";
+                        return (
+                          <label className={`flex items-center justify-between gap-3 py-1.5 text-sm ${matches ? "cursor-pointer text-paper/85" : "cursor-not-allowed text-ash"}`} key={item.id}>
+                            <span className="flex items-center gap-2">
+                              <input className="accent-lime" checked={matches && selectedEmployeeIds.includes(item.id)} disabled={!matches} onChange={(event) => togglePayrollEmployee(item.id, event.target.checked)} type="checkbox" />
+                              {item.name} <span className="text-ash">{item.role}</span>
+                            </span>
+                            <span className="text-right">
+                              <span className="block font-mono">{item.salaryAmount ?? "—"} {employeeCurrency}</span>
+                              <span className={`block text-xs ${matches ? "text-ash" : "text-danger"}`}>
+                                {PAYROLL_FREQUENCY_LABELS[employeeFrequency]} gross{matches ? "" : " · mismatch"}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                    <p className="text-xs leading-5 text-ash">
+                      Only employees whose salary frequency matches the payroll frequency can be selected. The server calculates the total in USD; no payment is executed.
+                    </p>
+                  </>
                 )}
                 {error && <p className="text-sm leading-5 text-danger" role="alert">{error}</p>}
                 {notice && <p className="rounded-xl border border-line bg-ink px-3 py-2.5 text-sm leading-5 text-paper/85" role="status">{notice}</p>}
                 <button className={`${limeButton} w-full`} disabled={submitting} type="submit">
-                  <Plus size={15} aria-hidden="true" /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create draft"}
+                  <Plus size={15} aria-hidden="true" /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create payroll draft"}
                 </button>
                 {section === "employees" && editingId && <button className={`${quietButton} w-full`} onClick={() => { setEditingId(""); setEmployee(emptyEmployee()); }} type="button">Cancel edit</button>}
               </form>
             </section>
+          )}
+
+          {section === "payroll" && reviewPayroll && (
+            <PayrollDraftReview payroll={reviewPayroll} onClose={() => setReviewPayroll(null)} />
           )}
 
           {error && (rows.length > 0 || section === "settings") && <p className="text-sm text-danger" role="alert">{error}</p>}

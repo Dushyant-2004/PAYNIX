@@ -18,6 +18,12 @@ export const PAYROLL_RUN_TYPES = ["regular", "off-cycle", "correction"] as const
 
 export type PayrollRunType = (typeof PAYROLL_RUN_TYPES)[number];
 
+export const PAYROLL_RUN_TYPE_LABELS: Record<PayrollRunType, string> = {
+  regular: "Regular",
+  "off-cycle": "Off-cycle",
+  correction: "Correction",
+};
+
 export const PAYROLL_STATUSES = [
   "draft",
   "approved",
