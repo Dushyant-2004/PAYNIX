@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 
 const LEGACY_STATUSES = ["pending", "completed"];
@@ -7,7 +8,7 @@ const TARGET_STATUS = "needs-review";
 const PAYROLL_COLLECTION = "payrolls";
 const BACKUP_COLLECTION = "payroll_legacy_backups";
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const args = { apply: false, uri: "", help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -32,8 +33,30 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function ensureOriginalBackup(backups, payrollDoc, migrationId) {
+function assertValidBackup(backup) {
+  if (
+    !backup ||
+    typeof backup.originalStatus !== "string" ||
+    !backup.document ||
+    typeof backup.document !== "object"
+  ) {
+    throw new Error(
+      "Existing backup document is incomplete; refusing to overwrite or migrate.",
+    );
+  }
+}
+
+export async function ensureOriginalBackup(backups, payrollDoc, migrationId) {
+  const existing = await backups.findOne({ payrollId: payrollDoc._id });
+  if (existing) {
+    assertValidBackup(existing);
+    return "existing";
+  }
+
   const backupDoc = {
+    // Deterministic _id provides uniqueness without requiring a unique secondary index
+    // that could fail because older duplicate backups already exist.
+    _id: payrollDoc._id,
     payrollId: payrollDoc._id,
     originalStatus: payrollDoc.status,
     document: payrollDoc,
@@ -42,20 +65,23 @@ async function ensureOriginalBackup(backups, payrollDoc, migrationId) {
   };
 
   try {
-    // $setOnInsert with a unique payrollId preserves the very first backup forever.
-    await backups.updateOne(
-      { payrollId: payrollDoc._id },
-      { $setOnInsert: backupDoc },
-      { upsert: true },
-    );
+    await backups.insertOne(backupDoc);
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
+    const raced = await backups.findOne({ payrollId: payrollDoc._id });
+    if (!raced) {
+      throw new Error("Backup insert conflicted without a verifiable backup.");
+    }
+    assertValidBackup(raced);
+    return "existing";
   }
 
-  const backup = await backups.findOne({ payrollId: payrollDoc._id });
-  if (!backup) {
+  const verified = await backups.findOne({ payrollId: payrollDoc._id });
+  if (!verified) {
     throw new Error("Backup document could not be verified.");
   }
+  assertValidBackup(verified);
+  return "created";
 }
 
 async function main() {
@@ -72,8 +98,10 @@ Environment:
 This migration only moves legacy payroll statuses "pending" and "completed"
 to "needs-review" and preserves the original value in legacyStatus.
 It never sets approvedAt, paidAt, execution, or any settlement field.
-Backups are keyed by payrollId and use $setOnInsert, so reruns never overwrite
-an original backup. A payroll record is only updated after its backup exists.`);
+Backups use the payroll _id as their _id and are insert-only, so reruns and
+existing duplicate backups never overwrite an original backup. Existing
+duplicate backup records are preserved and do not block migration. A payroll
+record is only updated after a valid backup exists.`);
     return;
   }
 
@@ -131,28 +159,18 @@ an original backup. A payroll record is only updated after its backup exists.`);
       return;
     }
 
-    try {
-      await backups.createIndex(
-        { payrollId: 1 },
-        { unique: true, name: "payroll_unique" },
-      );
-    } catch (error) {
-      console.error(
-        "Backup setup failed; no payroll records were modified. Resolve the backup collection issue and re-run.",
-      );
-      console.error(`  ${errorMessage(error)}`);
-      process.exitCode = 1;
-      return;
-    }
-
     let migrated = 0;
     let skipped = 0;
+    let backupsCreated = 0;
+    let backupsReused = 0;
     let backupFailures = 0;
     let updateFailures = 0;
 
     for (const doc of legacy) {
       try {
-        await ensureOriginalBackup(backups, doc, migrationId);
+        const backupResult = await ensureOriginalBackup(backups, doc, migrationId);
+        if (backupResult === "created") backupsCreated += 1;
+        else backupsReused += 1;
       } catch (error) {
         backupFailures += 1;
         console.error(
@@ -187,7 +205,7 @@ an original backup. A payroll record is only updated after its backup exists.`);
     }
 
     console.log(
-      `\nMigration summary: migrated=${migrated}, skipped=${skipped}, backupFailures=${backupFailures}, updateFailures=${updateFailures}.`,
+      `\nMigration summary: migrated=${migrated}, skipped=${skipped}, backupsCreated=${backupsCreated}, backupsReused=${backupsReused}, backupFailures=${backupFailures}, updateFailures=${updateFailures}.`,
     );
     if (backupFailures > 0 || updateFailures > 0) {
       console.error(
@@ -202,9 +220,11 @@ an original backup. A payroll record is only updated after its backup exists.`);
   }
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(`Migration failed: ${errorMessage(error)}`);
-  process.exitCode = 1;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(`Migration failed: ${errorMessage(error)}`);
+    process.exitCode = 1;
+  }
 }

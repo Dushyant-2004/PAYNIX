@@ -42,6 +42,25 @@ test("employee create schema defaults walletAddress to empty and validates EVM a
   assert.equal(created.currency, "USD");
   assert.equal(created.salaryFrequency, "monthly");
 
+  for (const salaryFrequency of ["weekly", "biweekly", "semimonthly", "monthly"]) {
+    const parsed = employeeCreateSchema.parse({
+      name: "Al",
+      email: "al@example.com",
+      salaryAmount: "100",
+      salaryFrequency,
+      role: "Engineer",
+    });
+    assert.equal(parsed.salaryFrequency, salaryFrequency);
+    assert.equal(parsed.currency, "USD");
+  }
+
+  assert.deepEqual(
+    employeePatchSchema.parse({ salaryFrequency: "biweekly", currency: "USD" }),
+    { salaryFrequency: "biweekly", currency: "USD" },
+  );
+  assert.equal(employeePatchSchema.safeParse({ salaryFrequency: "annual" }).success, false);
+  assert.equal(employeePatchSchema.safeParse({ currency: "EUR" }).success, false);
+
   assert.equal(
     employeeCreateSchema.safeParse({
       name: "Al",

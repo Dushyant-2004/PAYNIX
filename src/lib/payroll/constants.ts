@@ -7,6 +7,13 @@ export const PAYROLL_FREQUENCIES = [
 
 export type PayrollFrequency = (typeof PAYROLL_FREQUENCIES)[number];
 
+export const PAYROLL_FREQUENCY_LABELS: Record<PayrollFrequency, string> = {
+  weekly: "Weekly",
+  biweekly: "Biweekly",
+  semimonthly: "Semimonthly",
+  monthly: "Monthly",
+};
+
 export const PAYROLL_RUN_TYPES = ["regular", "off-cycle", "correction"] as const;
 
 export type PayrollRunType = (typeof PAYROLL_RUN_TYPES)[number];

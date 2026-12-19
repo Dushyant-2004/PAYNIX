@@ -56,6 +56,33 @@ test("employee model supports salary frequency and the USD-only currency allowli
   assert.equal(EmployeeModel.schema.path("currency").options.default, "USD");
 });
 
+test("employee model defaults salary settings to monthly USD and rejects unsupported values", () => {
+  const valid = new EmployeeModel({
+    companyId: new mongoose.Types.ObjectId(),
+    name: "Al",
+    email: "al@example.com",
+    salaryAmount: "100",
+    role: "Engineer",
+  });
+  assert.equal(valid.salaryFrequency, "monthly");
+  assert.equal(valid.currency, "USD");
+  assert.equal(valid.validateSync(), undefined);
+
+  const invalid = new EmployeeModel({
+    companyId: new mongoose.Types.ObjectId(),
+    name: "Al",
+    email: "al@example.com",
+    salaryAmount: "100",
+    salaryFrequency: "annual",
+    currency: "EUR",
+    role: "Engineer",
+  });
+  const validationError = invalid.validateSync();
+  assert.ok(validationError);
+  assert.ok(validationError.errors.salaryFrequency);
+  assert.ok(validationError.errors.currency);
+});
+
 test("payroll execution schema is explicitly simulated", () => {
   const modeEnum = PayrollModel.schema.path("execution.mode").enumValues;
   assert.deepEqual(modeEnum, ["simulated"]);
@@ -92,4 +119,28 @@ test("payroll execution rejects fundsMoved true at document validation", () => {
     validationError.errors["execution.fundsMoved"],
     "validation error should reference execution.fundsMoved",
   );
+});
+
+test("payroll update operations enable Mongoose validators", () => {
+  const pres = PayrollModel.schema.s.hooks._pres;
+  for (const operation of ["findOneAndUpdate", "updateOne", "updateMany"]) {
+    const hooks = pres.get(operation);
+    assert.ok(hooks?.length, `missing ${operation} middleware`);
+
+    let runValidatorsEnabled = false;
+    for (const { fn } of hooks) {
+      let appliedOptions;
+      try {
+        fn.call({
+          setOptions(options) {
+            appliedOptions = options;
+          },
+        });
+      } catch {
+        // Built-in middleware may expect a real Query instance; skip only for this introspection.
+      }
+      if (appliedOptions?.runValidators === true) runValidatorsEnabled = true;
+    }
+    assert.equal(runValidatorsEnabled, true, operation);
+  }
 });

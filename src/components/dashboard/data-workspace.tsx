@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  PAYROLL_FREQUENCIES,
+  PAYROLL_FREQUENCY_LABELS,
+  type PayrollFrequency,
+} from "@/lib/payroll/constants";
 
 export type WorkspaceSection =
   | "payments"
@@ -23,6 +28,8 @@ type WorkspaceRow = {
   status?: string;
   role?: string;
   salaryAmount?: string;
+  salaryFrequency?: PayrollFrequency;
+  currency?: string;
   walletAddress?: string;
   totalAmount?: string;
   employeeCount?: number;
@@ -35,8 +42,27 @@ type EmployeeDraft = {
   email: string;
   walletAddress: string;
   salaryAmount: string;
+  salaryFrequency: PayrollFrequency;
   role: string;
 };
+
+function emptyEmployee(): EmployeeDraft {
+  return {
+    name: "",
+    email: "",
+    walletAddress: "",
+    salaryAmount: "",
+    salaryFrequency: "monthly",
+    role: "",
+  };
+}
+
+function isPayrollFrequency(value: unknown): value is PayrollFrequency {
+  return (
+    typeof value === "string" &&
+    (PAYROLL_FREQUENCIES as readonly string[]).includes(value)
+  );
+}
 
 export type WalletDetails = {
   address: string;
@@ -48,7 +74,7 @@ export type WalletDetails = {
 const sectionTitles: Record<WorkspaceSection, { title: string; subtitle: string }> = {
   payments: { title: "Payments", subtitle: "Prepare payment records. No blockchain transfer is executed." },
   payroll: { title: "Payroll", subtitle: "Create a draft from employee salary records. No payroll is sent." },
-  employees: { title: "Employees", subtitle: "Manage employee records for your account." },
+  employees: { title: "Employees", subtitle: "Manage employee records and gross salary per pay period." },
   wallet: { title: "Wallet", subtitle: "Verified wallet details for your account." },
   activity: { title: "Activity", subtitle: "Review records created in your PAYNIX account." },
   settings: { title: "Settings", subtitle: "Manage your profile and account information." },
@@ -80,6 +106,8 @@ function parseRows(value: unknown): WorkspaceRow[] {
       ...(typeof item.status === "string" ? { status: item.status } : {}),
       ...(typeof item.role === "string" ? { role: item.role } : {}),
       ...(typeof item.salaryAmount === "string" ? { salaryAmount: item.salaryAmount } : {}),
+      ...(isPayrollFrequency(item.salaryFrequency) ? { salaryFrequency: item.salaryFrequency } : {}),
+      ...(typeof item.currency === "string" ? { currency: item.currency } : {}),
       ...(typeof item.walletAddress === "string" ? { walletAddress: item.walletAddress } : {}),
       ...(typeof item.totalAmount === "string" ? { totalAmount: item.totalAmount } : {}),
       ...(typeof item.employeeCount === "number" ? { employeeCount: item.employeeCount } : {}),
@@ -114,13 +142,7 @@ export function DataWorkspace({
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
   const [payment, setPayment] = useState({ receiver: "", amount: "", tokenSymbol: "USDC", description: "" });
-  const [employee, setEmployee] = useState<EmployeeDraft>({
-    name: "",
-    email: "",
-    walletAddress: "",
-    salaryAmount: "",
-    role: "",
-  });
+  const [employee, setEmployee] = useState<EmployeeDraft>(emptyEmployee);
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(section !== "wallet");
   const [submitting, setSubmitting] = useState(false);
@@ -189,7 +211,7 @@ export function DataWorkspace({
         setNotice(isRecord(body) && typeof body.notice === "string" ? body.notice : "Payment record created.");
       } else if (section === "employees") {
         await sendJson(editingId ? `/api/employees/${editingId}` : "/api/employees", editingId ? "PATCH" : "POST", employee);
-        setEmployee({ name: "", email: "", walletAddress: "", salaryAmount: "", role: "" });
+        setEmployee(emptyEmployee());
         setEditingId("");
         setNotice(editingId ? "Employee updated." : "Employee added.");
       } else if (section === "payroll") {
@@ -229,6 +251,7 @@ export function DataWorkspace({
       email: row.email ?? "",
       walletAddress: row.walletAddress ?? "",
       salaryAmount: row.salaryAmount ?? "",
+      salaryFrequency: row.salaryFrequency ?? "monthly",
       role: row.role ?? "",
     });
   }
@@ -345,8 +368,21 @@ export function DataWorkspace({
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-base text-paper">{row.salaryAmount ? `${row.salaryAmount} USD` : row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
-                      {row.status && <p className="mt-1 text-xs capitalize text-ash">{row.status}</p>}
+                      {section === "employees" ? (
+                        <>
+                          <p className="font-mono text-base text-paper">
+                            {row.salaryAmount ? `${row.salaryAmount} ${row.currency ?? "USD"}` : "—"}
+                          </p>
+                          <p className="mt-1 text-xs text-ash">
+                            {PAYROLL_FREQUENCY_LABELS[row.salaryFrequency ?? "monthly"]} · gross per pay period
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="font-mono text-base text-paper">{row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
+                          {row.status && <p className="mt-1 text-xs capitalize text-ash">{row.status}</p>}
+                        </>
+                      )}
                     </div>
                     {section === "employees" && (
                       <div className="flex gap-1">
@@ -384,7 +420,18 @@ export function DataWorkspace({
                     <label className="block text-sm text-ash">Full name<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, name: event.target.value })} required value={employee.name} /></label>
                     <label className="block text-sm text-ash">Email<input className={`${inputClass} mt-2`} maxLength={254} onChange={(event) => setEmployee({ ...employee, email: event.target.value })} required type="email" value={employee.email} /></label>
                     <label className="block text-sm text-ash">Role<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, role: event.target.value })} required value={employee.role} /></label>
-                    <label className="block text-sm text-ash">Salary amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} required value={employee.salaryAmount} /></label>
+                    <label className="block text-sm text-ash">
+                      Salary frequency
+                      <select className={`${inputClass} mt-2`} onChange={(event) => setEmployee({ ...employee, salaryFrequency: event.target.value as PayrollFrequency })} required value={employee.salaryFrequency}>
+                        {PAYROLL_FREQUENCIES.map((frequency) => (
+                          <option key={frequency} value={frequency}>{PAYROLL_FREQUENCY_LABELS[frequency]}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm text-ash">
+                      Gross salary per pay period <span className="text-ash/60">(USD)</span>
+                      <input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} placeholder="0.00" required value={employee.salaryAmount} />
+                    </label>
                     <label className="block text-sm text-ash">Wallet address <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
                   </>
                 )}
@@ -406,7 +453,7 @@ export function DataWorkspace({
                 <button className={`${limeButton} w-full`} disabled={submitting} type="submit">
                   <Plus size={15} aria-hidden="true" /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create draft"}
                 </button>
-                {section === "employees" && editingId && <button className={`${quietButton} w-full`} onClick={() => { setEditingId(""); setEmployee({ name: "", email: "", walletAddress: "", salaryAmount: "", role: "" }); }} type="button">Cancel edit</button>}
+                {section === "employees" && editingId && <button className={`${quietButton} w-full`} onClick={() => { setEditingId(""); setEmployee(emptyEmployee()); }} type="button">Cancel edit</button>}
               </form>
             </section>
           )}

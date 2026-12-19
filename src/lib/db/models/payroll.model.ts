@@ -183,6 +183,11 @@ payrollSchema.index(
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } },
 );
 
+// Future status transitions must validate update operations, especially execution.fundsMoved.
+payrollSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
+  this.setOptions({ runValidators: true });
+});
+
 export const PayrollModel =
   (mongoose.models.Payroll as Model<PayrollRecord> | undefined) ??
   mongoose.model<PayrollRecord>("Payroll", payrollSchema);

@@ -31,7 +31,7 @@ export function PATCH(request: Request, context: RouteContext) {
         { _id: id, companyId: user._id },
         { $set: parsed.data },
         { new: true, runValidators: true },
-      ).select("_id name email walletAddress salaryAmount role");
+      ).select("_id name email walletAddress salaryAmount salaryFrequency currency role");
 
       if (!employee) {
         return NextResponse.json(
@@ -47,6 +47,8 @@ export function PATCH(request: Request, context: RouteContext) {
           email: employee.email,
           walletAddress: employee.walletAddress,
           salaryAmount: employee.salaryAmount,
+          salaryFrequency: employee.salaryFrequency ?? "monthly",
+          currency: employee.currency ?? "USD",
           role: employee.role,
         },
       });
