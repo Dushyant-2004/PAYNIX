@@ -8,9 +8,14 @@ import {
   PAYROLL_FREQUENCY_LABELS,
   PAYROLL_RUN_TYPE_LABELS,
   PAYROLL_RUN_TYPES,
+  PAYROLL_STATUS_LABELS,
   type PayrollFrequency,
   type PayrollRunType,
 } from "@/lib/payroll/constants";
+import {
+  PAYROLL_ACTION_LABELS,
+  type PayrollAction,
+} from "@/lib/payroll/workflow";
 
 export type WorkspaceSection =
   | "payments"
@@ -75,6 +80,14 @@ type PayrollReviewItem = {
   currency: string;
 };
 
+type PayrollHistoryEvent = {
+  status: string;
+  action: string;
+  at: string;
+  by: string;
+  note: string | null;
+};
+
 type PayrollReview = {
   id: string;
   employeeCount: number;
@@ -90,6 +103,8 @@ type PayrollReview = {
   createdAt: string;
   reason: string | null;
   correctsPayrollId: string | null;
+  failureReason: string | null;
+  statusHistory: PayrollHistoryEvent[];
   items: PayrollReviewItem[];
 };
 
@@ -137,6 +152,42 @@ function isPayrollRunType(value: unknown): value is PayrollRunType {
   );
 }
 
+function payrollStatusLabel(status: string) {
+  return (PAYROLL_STATUS_LABELS as Record<string, string>)[status] ?? status;
+}
+
+function payrollActionLabel(action: string) {
+  if (action === "created") return "Created";
+  return (PAYROLL_ACTION_LABELS as Record<string, string>)[action] ?? action;
+}
+
+function formatPayrollTimestamp(value: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+const PAYROLL_ACTION_CONFIRMATIONS: Record<PayrollAction, string> = {
+  approve:
+    "Approve this payroll? It will move from draft to approved. No payment is executed.",
+  process:
+    "Start processing this payroll? It will move from approved to processing. No funds are moved.",
+  fail:
+    "Mark this payroll as failed? A failure reason is required. No funds are moved.",
+  retry:
+    "Retry this failed payroll? It will return to approved so it can be processed again safely.",
+  reopen:
+    "Reopen this payroll as a draft? The approval will be removed so the payroll can be reviewed again.",
+};
+
+const PAYROLL_ACTION_CONFIRM_LABELS: Record<PayrollAction, string> = {
+  approve: "Confirm approval",
+  process: "Confirm processing",
+  fail: "Confirm failure",
+  retry: "Confirm retry",
+  reopen: "Confirm reopen",
+};
+
 export type WalletDetails = {
   address: string;
   provider: string;
@@ -159,6 +210,8 @@ const limeButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-lime px-4 text-base font-medium text-ink transition-colors hover:bg-lime/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 disabled:cursor-not-allowed disabled:opacity-60";
 const quietButton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-4 text-base text-paper/85 transition-colors hover:border-ash/40 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2";
+const dangerButton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-danger/40 px-4 text-base text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -232,6 +285,26 @@ function parsePayrollReview(value: unknown): PayrollReview | null {
       })
     : [];
 
+  const statusHistory = Array.isArray(value.statusHistory)
+    ? value.statusHistory.flatMap((event): PayrollHistoryEvent[] => {
+        if (
+          !isRecord(event) ||
+          typeof event.status !== "string" ||
+          typeof event.action !== "string" ||
+          typeof event.at !== "string"
+        ) {
+          return [];
+        }
+        return [{
+          status: event.status,
+          action: event.action,
+          at: event.at,
+          by: typeof event.by === "string" ? event.by : "",
+          note: typeof event.note === "string" ? event.note : null,
+        }];
+      })
+    : [];
+
   return {
     id: value.id,
     employeeCount:
@@ -249,6 +322,9 @@ function parsePayrollReview(value: unknown): PayrollReview | null {
     reason: typeof value.reason === "string" ? value.reason : null,
     correctsPayrollId:
       typeof value.correctsPayrollId === "string" ? value.correctsPayrollId : null,
+    failureReason:
+      typeof value.failureReason === "string" ? value.failureReason : null,
+    statusHistory,
     items,
   };
 }
@@ -267,21 +343,65 @@ function errorText(value: unknown, fallback: string) {
 function PayrollDraftReview({
   payroll,
   onClose,
+  onAction,
 }: {
   payroll: PayrollReview;
   onClose: () => void;
+  onAction: (action: PayrollAction, failureReason?: string) => Promise<void>;
 }) {
+  const [pendingAction, setPendingAction] = useState<PayrollAction | null>(null);
+  const [failureReason, setFailureReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
+
+  function requestAction(action: PayrollAction) {
+    setPendingAction(action);
+    setFailureReason("");
+    setActionError("");
+    setActionNotice("");
+  }
+
+  async function confirmAction() {
+    if (!pendingAction) return;
+    if (pendingAction === "fail" && failureReason.trim().length < 3) {
+      setActionError("Enter a failure reason of at least 3 characters.");
+      return;
+    }
+
+    setActionBusy(true);
+    setActionError("");
+    setActionNotice("");
+    try {
+      await onAction(
+        pendingAction,
+        pendingAction === "fail" ? failureReason.trim() : undefined,
+      );
+      setPendingAction(null);
+      setFailureReason("");
+      setActionNotice("Payroll status updated.");
+    } catch (actionFailure) {
+      setActionError(
+        actionFailure instanceof Error
+          ? actionFailure.message
+          : "Unable to update payroll status.",
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   return (
     <section className="dash-rise dash-rise-delay-2 rounded-3xl border border-line bg-ink-2 p-5 md:p-6 xl:col-span-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-olive">Payroll draft review</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-olive">Payroll review</p>
           <h2 className="mt-2 text-xl font-medium text-paper">
             {PAYROLL_RUN_TYPE_LABELS[payroll.runType]} payroll · {PAYROLL_FREQUENCY_LABELS[payroll.frequency]}
           </h2>
           <p className="mt-1 break-all text-sm text-ash">Reference {payroll.reference}</p>
         </div>
-        <span className="rounded-full border border-line px-2.5 py-1 text-xs capitalize text-ash">{payroll.status}</span>
+        <span className="rounded-full border border-line px-2.5 py-1 text-xs text-ash">{payrollStatusLabel(payroll.status)}</span>
       </div>
 
       <dl className="mt-5 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-sm sm:grid-cols-3">
@@ -309,12 +429,18 @@ function PayrollDraftReview({
             <dd className="mt-1.5 break-all font-mono text-paper/85">{payroll.correctsPayrollId}</dd>
           </div>
         )}
+        {payroll.failureReason && (
+          <div className="sm:col-span-3">
+            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Failure reason</dt>
+            <dd className="mt-1.5 text-danger">{payroll.failureReason}</dd>
+          </div>
+        )}
       </dl>
 
       <div className="mt-5">
         <h3 className="text-sm font-medium text-paper">Selected employees ({payroll.items.length})</h3>
         {payroll.items.length === 0 ? (
-          <p className="mt-2 rounded-2xl border border-line bg-ink p-4 text-sm text-ash">No employee snapshots are available for this draft.</p>
+          <p className="mt-2 rounded-2xl border border-line bg-ink p-4 text-sm text-ash">No employee snapshots are available for this payroll.</p>
         ) : (
           <div className="mt-2 divide-y divide-line rounded-2xl border border-line bg-ink">
             {payroll.items.map((item, index) => (
@@ -336,7 +462,83 @@ function PayrollDraftReview({
         )}
       </div>
 
-      <p className="mt-4 text-xs leading-5 text-ash">Draft only. This view does not approve, process, or execute payments.</p>
+      <div className="mt-5">
+        <h3 className="text-sm font-medium text-paper">Status history ({payroll.statusHistory.length})</h3>
+        {payroll.statusHistory.length === 0 ? (
+          <p className="mt-2 rounded-2xl border border-line bg-ink p-4 text-sm text-ash">No status changes recorded yet.</p>
+        ) : (
+          <ol className="mt-2 space-y-2">
+            {payroll.statusHistory.map((event, index) => (
+              <li className="rounded-2xl border border-line bg-ink px-4 py-3" key={`${event.at}-${index}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-paper">{payrollActionLabel(event.action)}</p>
+                  <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ash">{payrollStatusLabel(event.status)}</span>
+                </div>
+                <p className="mt-1 break-all text-xs text-ash">
+                  {formatPayrollTimestamp(event.at)}
+                  {event.by ? ` · by ${event.by}` : ""}
+                </p>
+                {event.note && <p className="mt-2 text-sm text-paper/85">{event.note}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <h3 className="text-sm font-medium text-paper">Workflow actions</h3>
+        <p className="mt-1 text-xs leading-5 text-ash">
+          Workflow actions change status only. No payment is executed and no funds are moved.
+        </p>
+        {actionError && <p className="mt-3 text-sm leading-5 text-danger" role="alert">{actionError}</p>}
+        {actionNotice && <p className="mt-3 rounded-xl border border-line bg-ink px-3 py-2.5 text-sm text-paper/85" role="status">{actionNotice}</p>}
+
+        {pendingAction ? (
+          <div className="mt-3 rounded-2xl border border-line bg-ink p-4">
+            <p className="text-sm leading-5 text-paper/85">{PAYROLL_ACTION_CONFIRMATIONS[pendingAction]}</p>
+            {pendingAction === "fail" && (
+              <label className="mt-3 block text-sm text-ash">
+                Failure reason
+                <input
+                  className={`${inputClass} mt-2`}
+                  maxLength={300}
+                  minLength={3}
+                  onChange={(event) => setFailureReason(event.target.value)}
+                  value={failureReason}
+                />
+              </label>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className={pendingAction === "fail" ? dangerButton : limeButton} disabled={actionBusy} onClick={() => void confirmAction()} type="button">
+                {actionBusy ? "Updating…" : PAYROLL_ACTION_CONFIRM_LABELS[pendingAction]}
+              </button>
+              <button className={quietButton} disabled={actionBusy} onClick={() => { setPendingAction(null); setFailureReason(""); setActionError(""); }} type="button">Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {payroll.status === "draft" && (
+              <button className={limeButton} onClick={() => requestAction("approve")} type="button">Approve payroll</button>
+            )}
+            {payroll.status === "approved" && (
+              <>
+                <button className={limeButton} onClick={() => requestAction("process")} type="button">Start processing</button>
+                <button className={quietButton} onClick={() => requestAction("reopen")} type="button">Reopen as draft</button>
+              </>
+            )}
+            {payroll.status === "processing" && (
+              <button className={dangerButton} onClick={() => requestAction("fail")} type="button">Mark failed</button>
+            )}
+            {payroll.status === "failed" && (
+              <button className={limeButton} onClick={() => requestAction("retry")} type="button">Retry payroll</button>
+            )}
+            {!["draft", "approved", "processing", "failed"].includes(payroll.status) && (
+              <p className="text-sm text-ash">No workflow actions are available for this status.</p>
+            )}
+          </div>
+        )}
+      </div>
+
       <button className={`${quietButton} mt-4`} onClick={onClose} type="button">Close review</button>
     </section>
   );
@@ -525,6 +727,26 @@ export function DataWorkspace({
     }
   }
 
+  async function handlePayrollAction(action: PayrollAction, failureReason?: string) {
+    if (!reviewPayroll) throw new Error("Select a payroll before changing its status.");
+    setError("");
+    setNotice("");
+    const body = await sendJson(`/api/payroll/${reviewPayroll.id}`, "PATCH", {
+      action,
+      ...(action === "fail" ? { failureReason } : {}),
+    });
+    if (isRecord(body) && isRecord(body.payroll)) {
+      const detail = parsePayrollReview(body.payroll);
+      if (detail) setReviewPayroll(detail);
+    }
+    setNotice(
+      isRecord(body) && typeof body.notice === "string"
+        ? body.notice
+        : "Payroll status updated.",
+    );
+    await loadWorkspace();
+  }
+
   function startEditing(row: WorkspaceRow) {
     setEditingId(row.id);
     setEmployee({
@@ -671,7 +893,7 @@ export function DataWorkspace({
                           <p className="font-mono text-base text-paper">{row.totalAmount ? `${row.totalAmount} ${row.currency ?? "USD"}` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
                           {row.status && (
                             <p className="mt-1 text-xs capitalize text-ash">
-                              {row.status}
+                              {section === "payroll" ? payrollStatusLabel(row.status) : row.status}
                               {section === "payroll" && ` · ${PAYROLL_FREQUENCY_LABELS[row.frequency ?? "monthly"]}`}
                             </p>
                           )}
@@ -823,7 +1045,11 @@ export function DataWorkspace({
           )}
 
           {section === "payroll" && reviewPayroll && (
-            <PayrollDraftReview payroll={reviewPayroll} onClose={() => setReviewPayroll(null)} />
+            <PayrollDraftReview
+              payroll={reviewPayroll}
+              onAction={handlePayrollAction}
+              onClose={() => setReviewPayroll(null)}
+            />
           )}
 
           {error && (rows.length > 0 || section === "settings") && <p className="text-sm text-danger" role="alert">{error}</p>}

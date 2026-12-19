@@ -35,6 +35,15 @@ export const PAYROLL_STATUSES = [
 
 export type PayrollStatus = (typeof PAYROLL_STATUSES)[number];
 
+export const PAYROLL_STATUS_LABELS: Record<PayrollStatus, string> = {
+  draft: "Draft",
+  approved: "Approved",
+  processing: "Processing",
+  paid: "Paid",
+  failed: "Failed",
+  "needs-review": "Needs review",
+};
+
 export const LEGACY_PAYROLL_STATUSES = ["pending", "completed"] as const;
 
 export type LegacyPayrollStatus = (typeof LEGACY_PAYROLL_STATUSES)[number];

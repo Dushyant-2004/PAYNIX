@@ -17,6 +17,14 @@ export interface PayrollItemSource {
   currency?: PayrollCurrency;
 }
 
+export interface PayrollStatusEventSource {
+  status: string;
+  action: string;
+  at: Date | string;
+  by: IdLike | string;
+  note?: string | null;
+}
+
 export interface PayrollSource {
   _id: IdLike;
   employeeIds?: Array<IdLike | string>;
@@ -30,8 +38,13 @@ export interface PayrollSource {
   payDate?: string;
   currency?: PayrollCurrency;
   items?: PayrollItemSource[];
+  statusHistory?: PayrollStatusEventSource[];
   reason?: string;
   correctsPayrollId?: IdLike | string | null;
+  failureReason?: string;
+  approvedAt?: Date | string;
+  processingAt?: Date | string;
+  failedAt?: Date | string;
   createdAt?: Date | string;
   requestHash?: string;
 }
@@ -45,6 +58,10 @@ function toIsoDate(value: Date | string | undefined) {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string") return value;
   return new Date().toISOString();
+}
+
+function toOptionalIsoDate(value: Date | string | undefined) {
+  return value ? toIsoDate(value) : null;
 }
 
 export function serializePayrollSummary(source: PayrollSource) {
@@ -75,6 +92,17 @@ export function serializePayrollDetail(source: PayrollSource) {
     }),
     reason: source.reason ?? null,
     correctsPayrollId: toId(source.correctsPayrollId),
+    failureReason: source.failureReason ?? null,
+    approvedAt: toOptionalIsoDate(source.approvedAt),
+    processingAt: toOptionalIsoDate(source.processingAt),
+    failedAt: toOptionalIsoDate(source.failedAt),
+    statusHistory: (source.statusHistory ?? []).map((event) => ({
+      status: event.status,
+      action: event.action,
+      at: toIsoDate(event.at),
+      by: toId(event.by) ?? "",
+      note: event.note ?? null,
+    })),
     items: (source.items ?? []).map((item) => ({
       employeeId: toId(item.employeeId),
       name: item.name,

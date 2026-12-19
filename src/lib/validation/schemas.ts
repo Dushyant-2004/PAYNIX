@@ -47,6 +47,17 @@ export const payrollFrequencySchema = z.enum([...PAYROLL_FREQUENCIES]);
 
 export const payrollRunTypeSchema = z.enum([...PAYROLL_RUN_TYPES]);
 
+export const payrollActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("approve") }),
+  z.object({ action: z.literal("process") }),
+  z.object({
+    action: z.literal("fail"),
+    failureReason: z.string().trim().min(3).max(300),
+  }),
+  z.object({ action: z.literal("retry") }),
+  z.object({ action: z.literal("reopen") }),
+]);
+
 export const isoDateSchema = z
   .string()
   .trim()

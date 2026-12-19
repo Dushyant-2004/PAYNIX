@@ -4,6 +4,7 @@ import {
   employeeCreateSchema,
   employeePatchSchema,
   loginSchema,
+  payrollActionSchema,
   payrollCreateV2Schema,
   walletNonceSchema,
 } from "@/lib/validation/schemas";
@@ -185,6 +186,29 @@ test("payroll create V2 rejects duplicate employees", () => {
     payrollCreateV2Schema.safeParse(
       validRegularPayroll({ employeeIds: [EMPLOYEE_A, EMPLOYEE_A] }),
     ).success,
+    false,
+  );
+});
+
+test("payroll action schema requires a valid action and a failure reason", () => {
+  for (const action of ["approve", "process", "retry", "reopen"]) {
+    assert.deepEqual(payrollActionSchema.parse({ action }), { action });
+  }
+  assert.deepEqual(
+    payrollActionSchema.parse({ action: "fail", failureReason: "Batch rejected" }),
+    { action: "fail", failureReason: "Batch rejected" },
+  );
+  assert.equal(payrollActionSchema.safeParse({ action: "fail" }).success, false);
+  assert.equal(
+    payrollActionSchema.safeParse({ action: "fail", failureReason: "  " }).success,
+    false,
+  );
+  assert.equal(
+    payrollActionSchema.safeParse({ action: "fail", failureReason: "no" }).success,
+    false,
+  );
+  assert.equal(
+    payrollActionSchema.safeParse({ action: "paid", failureReason: "Done" }).success,
     false,
   );
 });
