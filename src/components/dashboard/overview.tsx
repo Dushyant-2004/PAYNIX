@@ -164,19 +164,19 @@ export function DashboardOverview({ name }: { name: string }) {
   return (
     <div className="mx-auto max-w-[1440px] space-y-4">
       <div className="dash-rise">
-        <p className="text-sm text-mutedtext">Hello, {firstName} 👋</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2rem]">Welcome back to PAYNIX</h1>
-        <p className="mt-1.5 text-sm text-mutedtext">Here&apos;s what&apos;s happening with your workspace today.</p>
+        <p className="text-base text-mutedtext">Hello, {firstName} 👋</p>
+        <h1 className="mt-1 text-4xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.4rem]">Welcome back to PAYNIX</h1>
+        <p className="mt-1.5 text-base text-mutedtext">Here&apos;s what&apos;s happening with your workspace today.</p>
       </div>
 
       <div className="dash-rise dash-rise-delay-1 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-mutedtext">Available balance</p>
+            <p className="text-base text-mutedtext">Available balance</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><Wallet className="size-[18px]" /></span>
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <p className="font-mono text-2xl font-bold tracking-[-0.03em] text-inktext sm:text-[1.7rem]" aria-live="polite">
+            <p className="font-mono text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]" aria-live="polite">
               {showBalance && walletBalance
                 ? `${walletBalance.formatted} ${walletBalance.symbol}`
                 : showBalance && balanceLoading
@@ -195,7 +195,7 @@ export function DashboardOverview({ name }: { name: string }) {
               {showBalance ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
             </button>
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext">
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext">
             <span aria-hidden="true" className={`size-1.5 rounded-full ${balanceError ? "bg-danger" : "bg-leaf"}`} />
             {balanceError || `Live balance · BNB Smart Chain Testnet`}
           </p>
@@ -203,43 +203,43 @@ export function DashboardOverview({ name }: { name: string }) {
 
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-mutedtext">Payment records</p>
+            <p className="text-base text-mutedtext">Payment records</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><ArrowLeftRight className="size-[18px]" /></span>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-inktext sm:text-[1.7rem]">{paymentsCount === null ? "—" : paymentsCount}</p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Saved in your workspace</p>
+          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]">{paymentsCount === null ? "—" : paymentsCount}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Saved in your workspace</p>
         </section>
 
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-mutedtext">Team members</p>
+            <p className="text-base text-mutedtext">Team members</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><Users className="size-[18px]" /></span>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-inktext sm:text-[1.7rem]">{employeesCount === null ? "—" : employeesCount}</p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Employee records</p>
+          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]">{employeesCount === null ? "—" : employeesCount}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Employee records</p>
         </section>
 
         <section className="rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-mutedtext">FHE layer</p>
+            <p className="text-base text-mutedtext">FHE layer</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><ShieldCheck className="size-[18px]" /></span>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-[-0.03em] text-inktext sm:text-[1.7rem]">Planned</p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Not enabled in this release</p>
+          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]">Planned</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Not enabled in this release</p>
         </section>
       </div>
 
       <section className="dash-rise dash-rise-delay-1 rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)] md:p-6">
-        <h2 className="text-base font-semibold text-inktext">Get the most out of PAYNIX</h2>
-        <p className="mt-1 text-sm text-mutedtext">Complete these steps to unlock the full power of your workspace.</p>
+        <h2 className="text-lg font-semibold text-inktext">Get the most out of PAYNIX</h2>
+        <p className="mt-1 text-base text-mutedtext">Complete these steps to unlock the full power of your workspace.</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {actionCards.map(({ icon: Icon, title, description, cta, href }) => (
             <div className="flex flex-col rounded-xl border border-edge bg-mist/60 p-5" key={title}>
               <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-leaf-soft text-leaf-dark"><Icon className="size-[18px]" /></span>
-              <h3 className="mt-4 text-sm font-semibold text-inktext">{title}</h3>
-              <p className="mt-1.5 flex-1 text-xs leading-5 text-mutedtext">{description}</p>
+              <h3 className="mt-4 text-base font-semibold text-inktext">{title}</h3>
+              <p className="mt-1.5 flex-1 text-sm leading-5 text-mutedtext">{description}</p>
               <Link
-                className="mt-4 inline-flex h-9 w-fit items-center justify-center rounded-lg bg-leaf-soft px-3.5 text-xs font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                className="mt-4 inline-flex h-9 w-fit items-center justify-center rounded-lg bg-leaf-soft px-3.5 text-sm font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 href={href}
               >
                 {cta}
@@ -253,10 +253,10 @@ export function DashboardOverview({ name }: { name: string }) {
         <section className="min-w-0 rounded-2xl border border-edge bg-surface p-5 shadow-[0_1px_2px_rgba(16,40,30,0.04)] md:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-inktext">Recent activity</h2>
-              <p className="mt-1 text-xs text-mutedtext">Latest payment records from your account</p>
+              <h2 className="text-lg font-semibold text-inktext">Recent activity</h2>
+              <p className="mt-1 text-sm text-mutedtext">Latest payment records from your account</p>
             </div>
-            <Link className="shrink-0 rounded text-sm font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/activity">
+            <Link className="shrink-0 rounded text-base font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/activity">
               View all
             </Link>
           </div>
@@ -272,15 +272,15 @@ export function DashboardOverview({ name }: { name: string }) {
               ))}
             </div>
           ) : activityError ? (
-            <p className="mt-6 rounded-xl border border-edge bg-mist p-4 text-xs text-danger" role="alert">{activityError}</p>
+            <p className="mt-6 rounded-xl border border-edge bg-mist p-4 text-sm text-danger" role="alert">{activityError}</p>
           ) : activity.length === 0 ? (
             <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-edge px-4 py-9 text-center">
               <span className="grid size-11 place-items-center rounded-full bg-ink-3 text-mutedtext">
                 <Activity className="size-4" aria-hidden="true" />
               </span>
-              <p className="mt-4 text-sm font-medium text-inktext">No activity yet.</p>
-              <p className="mt-1 text-xs leading-5 text-mutedtext">Payment records you create will appear here.</p>
-              <Link className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-leaf-soft px-3.5 text-xs font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface" href="/dashboard/payments">
+              <p className="mt-4 text-base font-medium text-inktext">No activity yet.</p>
+              <p className="mt-1 text-sm leading-5 text-mutedtext">Payment records you create will appear here.</p>
+              <Link className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-leaf-soft px-3.5 text-sm font-medium text-leaf-dark transition-colors hover:bg-leaf-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface" href="/dashboard/payments">
                 Prepare payment <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -292,12 +292,12 @@ export function DashboardOverview({ name }: { name: string }) {
                     <ArrowUpRight className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-inktext">{item.receiver || "Payment record"}</p>
-                    <p className="mt-0.5 truncate text-xs text-mutedtext">{item.description || "Payment record"}</p>
+                    <p className="truncate text-base font-medium text-inktext">{item.receiver || "Payment record"}</p>
+                    <p className="mt-0.5 truncate text-sm text-mutedtext">{item.description || "Payment record"}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="whitespace-nowrap font-mono text-sm font-medium text-inktext">{item.amount} {item.tokenSymbol}</p>
-                    <p className={`mt-0.5 text-xs capitalize ${statusClass(item.status)}`}>
+                    <p className="whitespace-nowrap font-mono text-base font-medium text-inktext">{item.amount} {item.tokenSymbol}</p>
+                    <p className={`mt-0.5 text-sm capitalize ${statusClass(item.status)}`}>
                       {item.status}{formatDate(item.createdAt) ? ` · ${formatDate(item.createdAt)}` : ""}
                     </p>
                   </div>
@@ -311,11 +311,11 @@ export function DashboardOverview({ name }: { name: string }) {
           <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-leaf-soft text-leaf-dark">
             <ShieldCheck className="size-7" />
           </span>
-          <h2 className="mt-4 text-base font-semibold text-inktext">Your security is our priority</h2>
-          <p className="mt-2 max-w-xs text-sm leading-6 text-mutedtext">
+          <h2 className="mt-4 text-lg font-semibold text-inktext">Your security is our priority</h2>
+          <p className="mt-2 max-w-xs text-base leading-6 text-mutedtext">
             Sessions are protected, records stay scoped to your account, and your wallet ownership is verified. FHE encryption is not enabled yet.
           </p>
-          <Link className="mt-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/settings">
+          <Link className="mt-4 inline-flex items-center gap-1.5 rounded text-base font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/settings">
             Account settings <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </section>

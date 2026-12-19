@@ -16,3 +16,9 @@ export function pathForStage(stage: OnboardingStage) {
   if (stage === "welcome") return "/welcome";
   return "/dashboard";
 }
+
+export function getLandingProfile(
+  user: Pick<AuthenticatedUser, "name" | "walletVerified" | "onboardingCompletedAt"> | null,
+) {
+  return user && getOnboardingStage(user) === "complete" ? { name: user.name } : null;
+}

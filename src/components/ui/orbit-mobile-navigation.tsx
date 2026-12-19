@@ -8,11 +8,14 @@ import styles from "./orbit-cards-hero.module.css";
 export function OrbitMobileNavigation({
   primaryHref,
   primaryCta,
+  profile = null,
 }: {
   primaryHref: string;
   primaryCta: string;
+  profile?: { name: string } | null;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const profileInitial = profile?.name.trim().slice(0, 1).toUpperCase() || "P";
 
   return (
     <>
@@ -37,7 +40,17 @@ export function OrbitMobileNavigation({
           <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#technology" onClick={() => setMenuOpen(false)}>Technology</a>
           <Link href="/about" onClick={() => setMenuOpen(false)}>About</Link>
-          <Link href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
+          {profile ? (
+            <Link className={styles.mobileProfile} href="/dashboard" onClick={() => setMenuOpen(false)}>
+              <span aria-hidden="true" className={styles.profileAvatar}>{profileInitial}</span>
+              <span className={styles.profileMeta}>
+                <span className={styles.profileName}>{profile.name}</span>
+                <span className={styles.profileStatus}>Verified account</span>
+              </span>
+            </Link>
+          ) : (
+            <Link href="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
+          )}
           <Link
             className={styles.mobileLaunch}
             href={primaryHref}

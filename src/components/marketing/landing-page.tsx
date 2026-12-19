@@ -53,7 +53,10 @@ const steps = [
   },
 ];
 
-export function LandingPage() {
+export function LandingPage({ profile = null }: { profile?: { name: string } | null }) {
+  const primaryHref = profile ? "/dashboard" : "/login";
+  const primaryCta = profile ? "Open dashboard" : "Create your account";
+
   return (
     <main className={styles.marketingPage}>
       <OrbitHero
@@ -61,10 +64,11 @@ export function LandingPage() {
         titleLine1="Money moves."
         titleLine2="Privacy stays."
         subtitle="A more thoughtful way to manage digital finance."
-        primaryCta="Create your account"
+        primaryCta={primaryCta}
         secondaryCta="Explore the platform"
-        primaryHref="/login"
+        primaryHref={primaryHref}
         secondaryHref="#features"
+        profile={profile}
       />
 
       <section className={styles.featureSection} id="features">
@@ -144,8 +148,8 @@ export function LandingPage() {
           <p className={styles.eyebrow}>Take the first step</p>
           <h2>The future of finance doesn&apos;t need an audience.</h2>
         </div>
-        <Link className={styles.ctaLink} href="/login">
-          Create your account <ArrowRight size={16} />
+        <Link className={styles.ctaLink} href={primaryHref}>
+          {profile ? "Open your dashboard" : "Create your account"} <ArrowRight size={16} />
         </Link>
       </section>
 
@@ -156,7 +160,7 @@ export function LandingPage() {
         <p>Phase 1 preview · No financial or encryption guarantees are made.</p>
         <nav aria-label="Footer navigation">
           <Link href="/about">About</Link>
-          <Link href="/login">Sign in</Link>
+          <Link href={primaryHref}>{profile ? "Dashboard" : "Sign in"}</Link>
         </nav>
       </footer>
     </main>

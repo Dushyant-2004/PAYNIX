@@ -262,59 +262,59 @@ export function LoginForm({
           </Link>
         </div>
       </div>
-    </main>
-    {googlePrompt && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="google-welcome-title"
-          aria-busy={googleBusy}
-          className="w-full max-w-[400px] rounded-[26px] border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-black/50"
-        >
-          <div className="flex size-12 items-center justify-center rounded-2xl border border-border bg-muted/50" aria-hidden="true">
-            <Mail className="size-6" strokeWidth={1.75} />
-          </div>
-          <h2 id="google-welcome-title" className="mt-5 text-[28px] font-semibold leading-tight tracking-tight">
-            Welcome, {googleFirstName}!
-          </h2>
-          <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
-            to PAYNIX. Please verify your mail through OTP to continue.
-          </p>
-          <p className="mt-4 truncate rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-medium">
-            {googlePrompt.email}
-          </p>
-          {googleError && (
-            <p role="alert" className="mt-3 rounded-xl border border-chart-5/25 bg-chart-5/10 px-3.5 py-2.5 text-sm leading-6 text-chart-5">
-              {googleError}
+      {googlePrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="google-welcome-title"
+            aria-busy={googleBusy}
+            className="max-h-[calc(100vh-2rem)] w-full max-w-[525px] min-h-[460px] overflow-y-auto rounded-[30px] border border-border bg-card p-7 text-card-foreground shadow-xl shadow-black/20 sm:p-9"
+          >
+            <div className="flex size-14 items-center justify-center rounded-2xl border border-border bg-muted/50" aria-hidden="true">
+              <Mail className="size-7" strokeWidth={1.75} />
+            </div>
+            <h2 id="google-welcome-title" className="mt-6 text-[40px] font-semibold leading-tight tracking-tight">
+              Welcome, {googleFirstName}!
+            </h2>
+            <p className="mt-3 text-[18px] leading-7 text-muted-foreground">
+              to PAYNIX. Please verify your mail through OTP to continue.
             </p>
-          )}
-          <button
-            type="button"
-            onClick={() => void continueGoogleOtp()}
-            disabled={googleBusy}
-            className={`mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 ${FOCUS}`}
-          >
-            {googleBusy ? (
-              <>
-                <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-                Sending OTP…
-              </>
-            ) : (
-              <>
-                Verify via OTP <ArrowRight className="size-4" aria-hidden="true" />
-              </>
+            <p className="mt-5 truncate rounded-xl border border-border bg-background px-4 py-4 text-[17px] font-medium">
+              {googlePrompt.email}
+            </p>
+            {googleError && (
+              <p role="alert" className="mt-4 rounded-xl border border-chart-5/25 bg-chart-5/10 px-4 py-3 text-base leading-6 text-chart-5">
+                {googleError}
+              </p>
             )}
-          </button>
-          <a
-            href="/api/auth/google/cancel"
-            className={`mx-auto mt-3 flex w-fit items-center rounded px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground ${FOCUS}`}
-          >
-            Cancel
-          </a>
+            <button
+              type="button"
+              onClick={() => void continueGoogleOtp()}
+              disabled={googleBusy}
+              className={`mt-6 flex h-[60px] w-full items-center justify-center gap-2 rounded-xl bg-primary text-[17px] font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 ${FOCUS}`}
+            >
+              {googleBusy ? (
+                <>
+                  <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+                  Sending OTP…
+                </>
+              ) : (
+                <>
+                  Verify via OTP <ArrowRight className="size-5" aria-hidden="true" />
+                </>
+              )}
+            </button>
+            <a
+              href="/api/auth/google/cancel"
+              className={`mx-auto mt-4 flex w-fit items-center rounded px-3 py-2 text-base text-muted-foreground hover:text-foreground ${FOCUS}`}
+            >
+              Cancel
+            </a>
+          </div>
         </div>
-      </div>
-    )}
+      )}
+    </main>
     </>
   );
 }

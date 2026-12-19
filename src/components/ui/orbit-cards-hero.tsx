@@ -66,6 +66,7 @@ export interface OrbitHeroProps {
   secondaryHref?: string;
   ringSeconds?: number;
   className?: string;
+  profile?: { name: string } | null;
 }
 
 export function OrbitHero({
@@ -79,10 +80,12 @@ export function OrbitHero({
   secondaryHref = "#features",
   ringSeconds = 46,
   className,
+  profile = null,
 }: OrbitHeroProps) {
   const badgePathId = `paynix-badge-${useId().replace(/:/g, "")}`;
   const safeRingSeconds = Number.isFinite(ringSeconds) && ringSeconds > 0 ? ringSeconds : 46;
   const orbitStyle = { "--orbit-duration": `${safeRingSeconds}s` } as CSSProperties;
+  const profileInitial = profile?.name.trim().slice(0, 1).toUpperCase() || "P";
 
   return (
     <section
@@ -110,13 +113,33 @@ export function OrbitHero({
         </nav>
 
         <div className={styles.headerActions}>
-          <Link className={styles.signIn} href="/login">Sign in</Link>
+          {profile ? (
+            <Link
+              aria-label={`${profile.name}'s profile — open dashboard`}
+              className={styles.profileChip}
+              href="/dashboard"
+            >
+              <span aria-hidden="true" className={styles.profileAvatar}>{profileInitial}</span>
+              <span className={styles.profileMeta}>
+                <span className={styles.profileName}>{profile.name}</span>
+                <span className={styles.profileStatus}>Verified account</span>
+              </span>
+            </Link>
+          ) : (
+            <Link className={styles.signIn} href="/login">
+              Sign in
+            </Link>
+          )}
           <Link className={styles.appLink} href={primaryHref}>
-            Launch app <ArrowUpRight aria-hidden="true" size={16} />
+            {primaryCta} <ArrowUpRight aria-hidden="true" size={16} />
           </Link>
         </div>
 
-        <OrbitMobileNavigation primaryHref={primaryHref} primaryCta="Launch app" />
+        <OrbitMobileNavigation
+          primaryCta={profile ? "Open dashboard" : "Launch app"}
+          primaryHref={primaryHref}
+          profile={profile}
+        />
       </header>
 
       <div className={styles.intro}>

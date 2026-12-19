@@ -55,11 +55,11 @@ const sectionTitles: Record<WorkspaceSection, { title: string; subtitle: string 
 };
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-line bg-ink px-3.5 text-sm text-paper placeholder:text-ash/60 transition-colors focus:border-lime/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/40";
+  "h-11 w-full rounded-xl border border-line bg-ink px-3.5 text-base text-paper placeholder:text-ash/60 transition-colors focus:border-lime/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/40";
 const limeButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-lime px-4 text-sm font-medium text-ink transition-colors hover:bg-lime/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-lime px-4 text-base font-medium text-ink transition-colors hover:bg-lime/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 disabled:cursor-not-allowed disabled:opacity-60";
 const quietButton =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm text-paper/85 transition-colors hover:border-ash/40 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line px-4 text-base text-paper/85 transition-colors hover:border-ash/40 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -246,9 +246,9 @@ export function DataWorkspace({
     <div className="mx-auto max-w-[1440px]">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-olive">PAYNIX workspace</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-paper md:text-4xl">{sectionInfo.title}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-ash">{sectionInfo.subtitle}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-olive">PAYNIX workspace</p>
+          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-paper md:text-5xl">{sectionInfo.title}</h1>
+          <p className="mt-3 max-w-2xl text-base leading-6 text-ash">{sectionInfo.subtitle}</p>
         </div>
         {section !== "wallet" && section !== "settings" && (
           <label className="relative block w-full sm:max-w-[280px]">
@@ -263,26 +263,26 @@ export function DataWorkspace({
           <div className="grid size-12 place-items-center rounded-2xl border border-line bg-ink text-lime">
             <ArrowUpRight size={21} aria-hidden="true" />
           </div>
-          <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-paper">Verified wallet</h2>
-          <p className="mt-3 max-w-xl text-sm leading-7 text-ash">
+          <h2 className="mt-6 text-3xl font-semibold tracking-[-0.03em] text-paper">Verified wallet</h2>
+          <p className="mt-3 max-w-xl text-base leading-7 text-ash">
             Wallet ownership is verified for this account. PAYNIX stores only your public address and verification details; it never holds your keys or sends transactions.
           </p>
           {wallet?.address ? (
-            <dl className="mt-6 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-xs sm:grid-cols-2">
+            <dl className="mt-6 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-sm sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Address</dt>
+                <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Address</dt>
                 <dd className="mt-1.5 break-all font-mono text-paper">{wallet.address}</dd>
               </div>
               <div>
-                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Provider</dt>
+                <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Provider</dt>
                 <dd className="mt-1.5 text-paper">{wallet.provider}</dd>
               </div>
               <div>
-                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Network</dt>
+                <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Network</dt>
                 <dd className="mt-1.5 text-paper">BNB Smart Chain Testnet · {wallet.chainId}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ash">Verification</dt>
+                <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ash">Verification</dt>
                 <dd className="mt-1.5 flex items-center gap-1.5 text-paper">
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-lime" />
                   Signature verified{wallet.verifiedAt ? ` · ${wallet.verifiedAt}` : ""}
@@ -290,11 +290,11 @@ export function DataWorkspace({
               </div>
             </dl>
           ) : (
-            <p className="mt-6 rounded-2xl border border-line bg-ink p-4 text-xs leading-5 text-ash">
+            <p className="mt-6 rounded-2xl border border-line bg-ink p-4 text-sm leading-5 text-ash">
               No verified wallet is linked to this account.
             </p>
           )}
-          <div className="mt-6 rounded-2xl border border-line bg-ink p-4 text-xs leading-5 text-ash">
+          <div className="mt-6 rounded-2xl border border-line bg-ink p-4 text-sm leading-5 text-ash">
             <span className="mr-2 inline-block size-1.5 rounded-full bg-olive align-middle" aria-hidden="true" />
             MongoDB records are not encrypted with FHE. Avoid entering sensitive financial information.
           </div>
@@ -304,49 +304,49 @@ export function DataWorkspace({
           <section className="dash-rise min-w-0 rounded-3xl border border-line bg-ink-2 p-5 md:p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-medium text-paper">
+                <h2 className="text-lg font-medium text-paper">
                   {section === "activity" ? "Recent payment records" : section === "employees" ? "Team members" : section === "payroll" ? "Payroll records" : section === "settings" ? "Account profile" : "Payment records"}
                 </h2>
-                <p className="mt-1 text-xs text-ash">{section === "settings" ? "Only your display name is editable." : "Records shown are scoped to your account."}</p>
+                <p className="mt-1 text-sm text-ash">{section === "settings" ? "Only your display name is editable." : "Records shown are scoped to your account."}</p>
               </div>
-              {section !== "settings" && <span className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[0.68rem] text-ash">{rows.length} records</span>}
+              {section !== "settings" && <span className="shrink-0 rounded-full border border-line px-2.5 py-1 text-xs text-ash">{rows.length} records</span>}
             </div>
 
             {section === "settings" ? (
               <form className="mt-6 max-w-lg space-y-4" onSubmit={handleSubmit}>
                 <label className="block">
-                  <span className="mb-2 block text-sm text-ash">Display name</span>
+                  <span className="mb-2 block text-base text-ash">Display name</span>
                   <input className={inputClass} maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
                 </label>
-                <p className="text-xs leading-5 text-ash">Email, password, and security settings are not editable here.</p>
+                <p className="text-sm leading-5 text-ash">Email, password, and security settings are not editable here.</p>
                 <button className={limeButton} disabled={submitting} type="submit">{submitting ? "Saving…" : "Save profile"} <Check size={15} aria-hidden="true" /></button>
               </form>
             ) : loading ? (
-              <p className="py-12 text-center text-sm text-ash">Loading records…</p>
+              <p className="py-12 text-center text-base text-ash">Loading records…</p>
             ) : error && rows.length === 0 ? (
-              <p className="py-12 text-center text-sm text-danger" role="alert">{error}</p>
+              <p className="py-12 text-center text-base text-danger" role="alert">{error}</p>
             ) : filteredRows.length === 0 ? (
               <div className="py-12 text-center">
                 <div className="mx-auto grid size-11 place-items-center rounded-full border border-line bg-ink text-ash"><Search size={17} aria-hidden="true" /></div>
-                <p className="mt-4 text-sm text-paper">{search ? "No records match that search." : "Nothing here yet."}</p>
-                <p className="mt-1 text-xs text-ash">{search ? "Try another name or term." : "New records will appear here."}</p>
+                <p className="mt-4 text-base text-paper">{search ? "No records match that search." : "Nothing here yet."}</p>
+                <p className="mt-1 text-sm text-ash">{search ? "Try another name or term." : "New records will appear here."}</p>
               </div>
             ) : (
               <div className="mt-4 divide-y divide-line">
                 {filteredRows.map((row) => (
                   <div className="flex flex-wrap items-center gap-3 py-4" key={row.id}>
                     <div className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-ink text-olive">
-                      {section === "employees" ? <span className="text-xs font-medium text-paper">{row.name?.slice(0, 1)}</span> : row.status === "incoming" ? <ArrowDownLeft size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
+                      {section === "employees" ? <span className="text-sm font-medium text-paper">{row.name?.slice(0, 1)}</span> : row.status === "incoming" ? <ArrowDownLeft size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
                     </div>
                     <div className="min-w-[140px] flex-1">
-                      <p className="truncate text-sm font-medium text-paper">{row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}</p>
-                      <p className="mt-1 truncate text-xs text-ash">
+                      <p className="truncate text-base font-medium text-paper">{row.name ?? row.receiver ?? (row.totalAmount ? `${row.employeeCount ?? 0} employees` : "Record")}</p>
+                      <p className="mt-1 truncate text-sm text-ash">
                         {section === "employees" ? `${row.role ?? "Employee"} · ${row.email ?? ""}` : row.description || row.status || (row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "Record")}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-sm text-paper">{row.salaryAmount ? `${row.salaryAmount} USD` : row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
-                      {row.status && <p className="mt-1 text-[0.68rem] capitalize text-ash">{row.status}</p>}
+                      <p className="font-mono text-base text-paper">{row.salaryAmount ? `${row.salaryAmount} USD` : row.totalAmount ? `${row.totalAmount} USD` : row.amount ? `${row.amount} ${row.tokenSymbol ?? ""}` : ""}</p>
+                      {row.status && <p className="mt-1 text-xs capitalize text-ash">{row.status}</p>}
                     </div>
                     {section === "employees" && (
                       <div className="flex gap-1">
@@ -363,46 +363,46 @@ export function DataWorkspace({
           {["payments", "employees", "payroll"].includes(section) && (
             <section className="dash-rise dash-rise-delay-1 h-fit rounded-3xl border border-line bg-ink-2 p-5 md:p-6">
               <div className="mb-5">
-                <h2 className="text-base font-medium text-paper">{section === "payments" ? "Prepare a payment record" : section === "employees" ? editingId ? "Update employee" : "Add an employee" : "Create payroll draft"}</h2>
-                <p className="mt-1 text-xs leading-5 text-ash">
+                <h2 className="text-lg font-medium text-paper">{section === "payments" ? "Prepare a payment record" : section === "employees" ? editingId ? "Update employee" : "Add an employee" : "Create payroll draft"}</h2>
+                <p className="mt-1 text-sm leading-5 text-ash">
                   {section === "payments" ? "This saves a database record only; it does not send funds." : section === "employees" ? "Enter the minimum details needed for this record." : "The total is calculated from employee salary records."}
                 </p>
               </div>
               <form className="space-y-3.5" onSubmit={handleSubmit}>
                 {section === "payments" && (
                   <>
-                    <label className="block text-xs text-ash">Recipient<input className={`${inputClass} mt-2`} maxLength={128} minLength={2} onChange={(event) => setPayment({ ...payment, receiver: event.target.value })} required value={payment.receiver} /></label>
+                    <label className="block text-sm text-ash">Recipient<input className={`${inputClass} mt-2`} maxLength={128} minLength={2} onChange={(event) => setPayment({ ...payment, receiver: event.target.value })} required value={payment.receiver} /></label>
                     <div className="grid grid-cols-[1fr_100px] gap-3">
-                      <label className="block text-xs text-ash">Amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setPayment({ ...payment, amount: event.target.value })} required value={payment.amount} /></label>
-                      <label className="block text-xs text-ash">Token<input className={`${inputClass} mt-2 uppercase`} maxLength={12} onChange={(event) => setPayment({ ...payment, tokenSymbol: event.target.value.toUpperCase() })} required value={payment.tokenSymbol} /></label>
+                      <label className="block text-sm text-ash">Amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setPayment({ ...payment, amount: event.target.value })} required value={payment.amount} /></label>
+                      <label className="block text-sm text-ash">Token<input className={`${inputClass} mt-2 uppercase`} maxLength={12} onChange={(event) => setPayment({ ...payment, tokenSymbol: event.target.value.toUpperCase() })} required value={payment.tokenSymbol} /></label>
                     </div>
-                    <label className="block text-xs text-ash">Description <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={300} onChange={(event) => setPayment({ ...payment, description: event.target.value })} value={payment.description} /></label>
+                    <label className="block text-sm text-ash">Description <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={300} onChange={(event) => setPayment({ ...payment, description: event.target.value })} value={payment.description} /></label>
                   </>
                 )}
                 {section === "employees" && (
                   <>
-                    <label className="block text-xs text-ash">Full name<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, name: event.target.value })} required value={employee.name} /></label>
-                    <label className="block text-xs text-ash">Email<input className={`${inputClass} mt-2`} maxLength={254} onChange={(event) => setEmployee({ ...employee, email: event.target.value })} required type="email" value={employee.email} /></label>
-                    <label className="block text-xs text-ash">Role<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, role: event.target.value })} required value={employee.role} /></label>
-                    <label className="block text-xs text-ash">Salary amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} required value={employee.salaryAmount} /></label>
-                    <label className="block text-xs text-ash">Wallet address <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
+                    <label className="block text-sm text-ash">Full name<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, name: event.target.value })} required value={employee.name} /></label>
+                    <label className="block text-sm text-ash">Email<input className={`${inputClass} mt-2`} maxLength={254} onChange={(event) => setEmployee({ ...employee, email: event.target.value })} required type="email" value={employee.email} /></label>
+                    <label className="block text-sm text-ash">Role<input className={`${inputClass} mt-2`} maxLength={80} minLength={2} onChange={(event) => setEmployee({ ...employee, role: event.target.value })} required value={employee.role} /></label>
+                    <label className="block text-sm text-ash">Salary amount<input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} required value={employee.salaryAmount} /></label>
+                    <label className="block text-sm text-ash">Wallet address <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
                   </>
                 )}
                 {section === "payroll" && (
                   <fieldset className="max-h-64 space-y-2 overflow-auto rounded-xl border border-line p-3">
-                    <legend className="px-1 text-xs text-ash">Select employees</legend>
+                    <legend className="px-1 text-sm text-ash">Select employees</legend>
                     {employees.length === 0 ? (
-                      <p className="py-3 text-xs text-ash">Add employees before creating payroll.</p>
+                      <p className="py-3 text-sm text-ash">Add employees before creating payroll.</p>
                     ) : employees.map((item) => (
-                      <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-xs text-paper/85" key={item.id}>
+                      <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm text-paper/85" key={item.id}>
                         <span className="flex items-center gap-2"><input className="accent-lime" checked={selectedEmployeeIds.includes(item.id)} onChange={(event) => setSelectedEmployeeIds(event.target.checked ? [...selectedEmployeeIds, item.id] : selectedEmployeeIds.filter((id) => id !== item.id))} type="checkbox" />{item.name} <span className="text-ash">{item.role}</span></span>
                         <span className="font-mono text-ash">{item.salaryAmount} USD</span>
                       </label>
                     ))}
                   </fieldset>
                 )}
-                {error && <p className="text-xs leading-5 text-danger" role="alert">{error}</p>}
-                {notice && <p className="rounded-xl border border-line bg-ink px-3 py-2.5 text-xs leading-5 text-paper/85" role="status">{notice}</p>}
+                {error && <p className="text-sm leading-5 text-danger" role="alert">{error}</p>}
+                {notice && <p className="rounded-xl border border-line bg-ink px-3 py-2.5 text-sm leading-5 text-paper/85" role="status">{notice}</p>}
                 <button className={`${limeButton} w-full`} disabled={submitting} type="submit">
                   <Plus size={15} aria-hidden="true" /> {submitting ? "Saving…" : section === "payments" ? "Create record" : section === "employees" ? editingId ? "Save changes" : "Add employee" : "Create draft"}
                 </button>
@@ -411,8 +411,8 @@ export function DataWorkspace({
             </section>
           )}
 
-          {error && (rows.length > 0 || section === "settings") && <p className="text-xs text-danger" role="alert">{error}</p>}
-          {notice && section === "settings" && <p className="text-xs text-paper/85" role="status">{notice}</p>}
+          {error && (rows.length > 0 || section === "settings") && <p className="text-sm text-danger" role="alert">{error}</p>}
+          {notice && section === "settings" && <p className="text-sm text-paper/85" role="status">{notice}</p>}
         </div>
       )}
     </div>
