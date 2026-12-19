@@ -1,5 +1,11 @@
 import "server-only";
 import mongoose, { type Model, Schema, type Types } from "mongoose";
+import {
+  PAYROLL_FREQUENCIES,
+  SUPPORTED_PAYROLL_CURRENCIES,
+  type PayrollCurrency,
+  type PayrollFrequency,
+} from "@/lib/payroll/constants";
 
 export interface EmployeeRecord {
   _id: Types.ObjectId;
@@ -8,6 +14,8 @@ export interface EmployeeRecord {
   email: string;
   walletAddress: string;
   salaryAmount: string;
+  salaryFrequency: PayrollFrequency;
+  currency: PayrollCurrency;
   role: string;
   createdAt: Date;
   updatedAt: Date;
@@ -23,6 +31,19 @@ const employeeSchema = new Schema<EmployeeRecord>(
       type: String,
       required: true,
       match: /^(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/,
+    },
+    salaryFrequency: {
+      type: String,
+      required: true,
+      enum: [...PAYROLL_FREQUENCIES],
+      default: "monthly",
+    },
+    currency: {
+      type: String,
+      required: true,
+      uppercase: true,
+      enum: [...SUPPORTED_PAYROLL_CURRENCIES],
+      default: "USD",
     },
     role: { type: String, required: true, trim: true, maxlength: 80 },
   },

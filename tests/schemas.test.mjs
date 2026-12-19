@@ -4,6 +4,7 @@ import {
   employeeCreateSchema,
   employeePatchSchema,
   loginSchema,
+  payrollCreateV2Schema,
   walletNonceSchema,
 } from "@/lib/validation/schemas";
 
@@ -38,6 +39,29 @@ test("employee create schema defaults walletAddress to empty and validates EVM a
   });
   assert.equal(created.walletAddress, "");
   assert.equal(created.email, "al@example.com");
+  assert.equal(created.currency, "USD");
+  assert.equal(created.salaryFrequency, "monthly");
+
+  assert.equal(
+    employeeCreateSchema.safeParse({
+      name: "Al",
+      email: "al@example.com",
+      salaryAmount: "100",
+      role: "Engineer",
+      currency: "EUR",
+    }).success,
+    false,
+  );
+  assert.equal(
+    employeeCreateSchema.safeParse({
+      name: "Al",
+      email: "al@example.com",
+      salaryAmount: "100",
+      role: "Engineer",
+      salaryFrequency: "annual",
+    }).success,
+    false,
+  );
 
   assert.equal(
     employeeCreateSchema.safeParse({
@@ -57,5 +81,141 @@ test("login and wallet schemas normalize and validate input", () => {
   assert.equal(
     walletNonceSchema.safeParse({ address: VALID_ADDRESS, chainId: 97 }).success,
     true,
+  );
+});
+
+const EMPLOYEE_A = "0123456789abcdef01234567";
+const EMPLOYEE_B = "0123456789abcdef01234568";
+const IDEMPOTENCY_KEY = "123e4567-e89b-42d3-a456-426614174000";
+
+function validRegularPayroll(overrides = {}) {
+  return {
+    runType: "regular",
+    employeeIds: [EMPLOYEE_A],
+    frequency: "monthly",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    payDate: "2027-01-01",
+    ...overrides,
+  };
+}
+
+test("payroll create V2 accepts an aligned regular monthly payroll and strips unknown fields", () => {
+  const parsed = payrollCreateV2Schema.parse(
+    validRegularPayroll({ status: "paid", totalAmount: "1", currency: "EUR" }),
+  );
+  assert.equal(parsed.runType, "regular");
+  assert.equal("status" in parsed, false);
+  assert.equal("totalAmount" in parsed, false);
+  assert.equal("currency" in parsed, false);
+});
+
+test("payroll create V2 enforces calendar alignment, not only duration", () => {
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({ periodEnd: "2026-12-30" }),
+    ).success,
+    false,
+  );
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({
+        frequency: "weekly",
+        periodStart: "2024-01-02",
+        periodEnd: "2024-01-08",
+        payDate: "2024-01-09",
+      }),
+    ).success,
+    false,
+  );
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({
+        frequency: "weekly",
+        periodStart: "2024-01-01",
+        periodEnd: "2024-01-07",
+        payDate: "2024-01-08",
+      }),
+    ).success,
+    true,
+  );
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({
+        frequency: "biweekly",
+        periodStart: "2024-01-08",
+        periodEnd: "2024-01-21",
+        payDate: "2024-01-22",
+      }),
+    ).success,
+    false,
+  );
+});
+
+test("payroll create V2 requires regular pay dates on or after period end", () => {
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({ payDate: "2026-12-30" }),
+    ).success,
+    false,
+  );
+});
+
+test("payroll create V2 rejects duplicate employees", () => {
+  assert.equal(
+    payrollCreateV2Schema.safeParse(
+      validRegularPayroll({ employeeIds: [EMPLOYEE_A, EMPLOYEE_A] }),
+    ).success,
+    false,
+  );
+});
+
+test("off-cycle and correction payrolls require reason and idempotency key", () => {
+  const offCycle = {
+    runType: "off-cycle",
+    employeeIds: [EMPLOYEE_A],
+    frequency: "semimonthly",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-15",
+    payDate: "2026-12-10",
+  };
+
+  assert.equal(payrollCreateV2Schema.safeParse(offCycle).success, false);
+  assert.equal(
+    payrollCreateV2Schema.safeParse({
+      ...offCycle,
+      reason: "Bonus run",
+      idempotencyKey: IDEMPOTENCY_KEY,
+    }).success,
+    true,
+  );
+
+  const correction = {
+    runType: "correction",
+    employeeIds: [EMPLOYEE_A],
+    frequency: "monthly",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    payDate: "2027-01-05",
+    reason: "Missing allowance",
+    idempotencyKey: IDEMPOTENCY_KEY,
+  };
+  assert.equal(payrollCreateV2Schema.safeParse(correction).success, false);
+  assert.equal(
+    payrollCreateV2Schema.safeParse({
+      ...correction,
+      correctsPayrollId: EMPLOYEE_B,
+    }).success,
+    true,
+  );
+  assert.equal(
+    payrollCreateV2Schema.safeParse({
+      ...validRegularPayroll({
+        reason: "Not allowed for regular",
+        idempotencyKey: IDEMPOTENCY_KEY,
+      }),
+      correctsPayrollId: EMPLOYEE_B,
+    }).success,
+    false,
   );
 });

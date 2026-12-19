@@ -10,7 +10,7 @@ import { PayrollModel } from "@/lib/db/models/payroll.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { requireSameOrigin } from "@/lib/security/request";
 import { payrollCreateSchema } from "@/lib/validation/schemas";
-import { fromScaledAmount, toScaledAmount } from "@/lib/utils/money";
+import { fromScaledAmount, isPayrollTotalInRange, sumScaledAmounts } from "@/lib/utils/money";
 
 export const runtime = "nodejs";
 
@@ -67,10 +67,25 @@ export function POST(request: Request) {
       throw new ApiError(400, "One or more employees could not be found.", "INVALID_EMPLOYEES");
     }
 
-    const totalAmount = employees.reduce(
-      (total, employee) => total + toScaledAmount(employee.salaryAmount),
-      0n,
-    );
+    let totalAmount: bigint;
+    try {
+      totalAmount = sumScaledAmounts(
+        employees.map((employee) => employee.salaryAmount),
+      );
+    } catch {
+      throw new ApiError(
+        400,
+        "One or more employees has an invalid salary amount.",
+        "INVALID_SALARY_AMOUNT",
+      );
+    }
+    if (!isPayrollTotalInRange(totalAmount)) {
+      throw new ApiError(
+        400,
+        "Payroll total is outside the supported range.",
+        "PAYROLL_TOTAL_OUT_OF_RANGE",
+      );
+    }
     const payroll = await PayrollModel.create({
       companyId: user._id,
       employeeIds: employees.map((employee) => employee._id),

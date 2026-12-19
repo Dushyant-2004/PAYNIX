@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  PAYROLL_FREQUENCIES,
+  PAYROLL_RUN_TYPES,
+  SUPPORTED_PAYROLL_CURRENCIES,
+} from "@/lib/payroll/constants";
+import { isPeriodAligned, isValidIsoDate } from "@/lib/payroll/periods";
 
 const isPasswordLengthAllowed = (password: string) =>
   new TextEncoder().encode(password).byteLength <= 72;
@@ -35,6 +41,19 @@ export const moneySchema = z
   .regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/, "Enter an amount with up to 8 decimals.")
   .refine((value) => /[1-9]/.test(value), "Amount must be greater than zero.");
 
+export const payrollCurrencySchema = z.enum([...SUPPORTED_PAYROLL_CURRENCIES]);
+
+export const payrollFrequencySchema = z.enum([...PAYROLL_FREQUENCIES]);
+
+export const payrollRunTypeSchema = z.enum([...PAYROLL_RUN_TYPES]);
+
+export const isoDateSchema = z
+  .string()
+  .trim()
+  .refine(isValidIsoDate, "Enter a valid date in YYYY-MM-DD format.");
+
+export const employeeIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
+
 export const paymentCreateSchema = z.object({
   receiver: z.string().trim().min(2).max(128),
   amount: moneySchema,
@@ -47,6 +66,8 @@ export const employeeCreateSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   walletAddress: optionalEvmAddressSchema.default(""),
   salaryAmount: moneySchema,
+  salaryFrequency: payrollFrequencySchema.default("monthly"),
+  currency: payrollCurrencySchema.default("USD"),
   role: z.string().trim().min(2).max(80),
 });
 
@@ -56,12 +77,103 @@ export const employeePatchSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()).optional(),
   walletAddress: optionalEvmAddressSchema.optional(),
   salaryAmount: moneySchema.optional(),
+  salaryFrequency: payrollFrequencySchema.optional(),
+  currency: payrollCurrencySchema.optional(),
   role: z.string().trim().min(2).max(80).optional(),
 });
 
 export const payrollCreateSchema = z.object({
   employeeIds: z.array(z.string().regex(/^[a-f\d]{24}$/i)).min(1).max(100),
 });
+
+export const payrollCreateV2Schema = z
+  .object({
+    runType: payrollRunTypeSchema.default("regular"),
+    employeeIds: z.array(employeeIdSchema).min(1).max(100),
+    frequency: payrollFrequencySchema,
+    periodStart: isoDateSchema,
+    periodEnd: isoDateSchema,
+    payDate: isoDateSchema,
+    reason: z.string().trim().min(3).max(300).optional(),
+    correctsPayrollId: employeeIdSchema.optional(),
+    idempotencyKey: z.string().uuid().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (new Set(value.employeeIds).size !== value.employeeIds.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["employeeIds"],
+        message: "Duplicate employees are not allowed.",
+      });
+    }
+
+    if (!isPeriodAligned(value.frequency, value.periodStart, value.periodEnd)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["periodStart"],
+        message: "The period does not align with the selected frequency.",
+      });
+    }
+
+    const payDateIsValid =
+      value.runType === "regular"
+        ? value.payDate >= value.periodEnd
+        : value.payDate >= value.periodStart;
+    if (!payDateIsValid) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payDate"],
+        message:
+          value.runType === "regular"
+            ? "Pay date must be on or after the period end."
+            : "Pay date must be on or after the period start.",
+      });
+    }
+
+    if (value.runType === "regular" && value.correctsPayrollId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["correctsPayrollId"],
+        message: "Only correction payrolls can reference another payroll.",
+      });
+    }
+
+    if (value.runType === "off-cycle" && !value.reason) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "An off-cycle payroll requires a reason.",
+      });
+    }
+
+    if (value.runType === "correction") {
+      if (!value.reason) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["reason"],
+          message: "A correction payroll requires a reason.",
+        });
+      }
+      if (!value.correctsPayrollId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctsPayrollId"],
+          message: "A correction payroll must reference an existing payroll.",
+        });
+      }
+    }
+
+    if (
+      (value.runType === "off-cycle" || value.runType === "correction") &&
+      !value.idempotencyKey
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["idempotencyKey"],
+        message: "An idempotency key is required for off-cycle and correction payrolls.",
+      });
+    }
+  });
 
 export const notificationPatchSchema = z.object({
   isRead: z.boolean(),
