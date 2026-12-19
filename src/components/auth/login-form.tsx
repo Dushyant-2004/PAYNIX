@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail } from "lucide-react";
 import { MagicLinkOtpLogin, type MagicLinkStatus, type MagicLinkStep } from "@/components/ui/magic-link-otp-login";
 
 async function readError(response: Response) {
@@ -93,16 +93,28 @@ function PasswordLogin({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
+export function LoginForm({
+  errorReason = "",
+  pendingGoogle = null,
+}: {
+  errorReason?: string;
+  pendingGoogle?: { name?: string; email: string } | null;
+}) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(pendingGoogle?.email ?? "");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<MagicLinkStep>("email");
   const [status, setStatus] = useState<MagicLinkStatus>("idle");
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"magic" | "password">("magic");
   const [successName, setSuccessName] = useState("");
-  const googleError = GOOGLE_ERRORS[errorReason] ?? "";
+  const [googlePrompt, setGooglePrompt] = useState(pendingGoogle);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+  const googleErrorReason = GOOGLE_ERRORS[errorReason] ?? "";
+  const googleFirstName = googlePrompt
+    ? googlePrompt.name?.trim().split(/\s+/)[0] || googlePrompt.email.split("@")[0] || "there"
+    : "";
 
   async function requestCode(targetEmail: string) {
     setError("");
@@ -128,6 +140,47 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
       return;
     }
     setStatus("idle");
+  }
+
+  async function continueGoogleOtp() {
+    if (!googlePrompt || googleBusy) return;
+    setGoogleError("");
+    setGoogleBusy(true);
+    const targetEmail = googlePrompt.email;
+    try {
+      const response = await fetch("/api/auth/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      if (!response.ok) {
+        setGoogleError(await readError(response));
+        return;
+      }
+      const body = (await response.json().catch(() => ({}))) as {
+        verified?: boolean;
+        user?: { name?: string };
+      };
+      setEmail(targetEmail);
+      setError("");
+      setStatus("idle");
+      setMode("magic");
+      setGooglePrompt(null);
+      if (body.verified) {
+        setSuccessName(body.user?.name ?? "");
+        setStep("success");
+        window.setTimeout(() => {
+          router.replace("/onboarding/wallet");
+          router.refresh();
+        }, 1600);
+        return;
+      }
+      setStep("code");
+    } catch {
+      setGoogleError("We couldn't reach PAYNIX. Check your connection and try again.");
+    } finally {
+      setGoogleBusy(false);
+    }
   }
 
   async function verifyCode(nextCode: string) {
@@ -157,6 +210,7 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
   }
 
   return (
+    <>
     <main className="flex min-h-screen w-full flex-col items-center justify-start gap-5 bg-background px-4 py-3 font-sans text-foreground sm:justify-center sm:py-6 [--background:#141414] [--card:#171717] [--card-foreground:#f5f5f5] [--foreground:#f5f5f5] [--border:#ffffff1f] [--muted-surface:#202020] [--muted-foreground:#a3a3a3] [--primary:#e5e5e5] [--primary-foreground:#111111] [--ring:#00bd83] [--chart-2:#00bd83] [--chart-3:#f0c84b]">
       <div className="flex w-full max-w-[525px] items-center justify-between px-1 text-xs font-medium uppercase tracking-[.16em] text-muted-foreground">
         <span>Magic link + one-time code</span>
@@ -189,9 +243,9 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
       </div>
 
       <div className="w-full max-w-[525px] space-y-3">
-        {googleError && (
+        {googleErrorReason && (
           <p role="alert" className="rounded-xl border border-chart-5/25 bg-chart-5/10 px-3.5 py-2.5 text-center text-xs text-chart-5">
-            {googleError}
+            {googleErrorReason}
           </p>
         )}
         <a
@@ -209,5 +263,58 @@ export function LoginForm({ errorReason = "" }: { errorReason?: string }) {
         </div>
       </div>
     </main>
+    {googlePrompt && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="google-welcome-title"
+          aria-busy={googleBusy}
+          className="w-full max-w-[400px] rounded-[26px] border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-black/50"
+        >
+          <div className="flex size-12 items-center justify-center rounded-2xl border border-border bg-muted/50" aria-hidden="true">
+            <Mail className="size-6" strokeWidth={1.75} />
+          </div>
+          <h2 id="google-welcome-title" className="mt-5 text-[28px] font-semibold leading-tight tracking-tight">
+            Welcome, {googleFirstName}!
+          </h2>
+          <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
+            to PAYNIX. Please verify your mail through OTP to continue.
+          </p>
+          <p className="mt-4 truncate rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-medium">
+            {googlePrompt.email}
+          </p>
+          {googleError && (
+            <p role="alert" className="mt-3 rounded-xl border border-chart-5/25 bg-chart-5/10 px-3.5 py-2.5 text-sm leading-6 text-chart-5">
+              {googleError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void continueGoogleOtp()}
+            disabled={googleBusy}
+            className={`mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 ${FOCUS}`}
+          >
+            {googleBusy ? (
+              <>
+                <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                Sending OTP…
+              </>
+            ) : (
+              <>
+                Verify via OTP <ArrowRight className="size-4" aria-hidden="true" />
+              </>
+            )}
+          </button>
+          <a
+            href="/api/auth/google/cancel"
+            className={`mx-auto mt-3 flex w-fit items-center rounded px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground ${FOCUS}`}
+          >
+            Cancel
+          </a>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

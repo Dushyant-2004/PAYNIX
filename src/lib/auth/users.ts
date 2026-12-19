@@ -57,10 +57,14 @@ export type GoogleLinkResult =
   | { error: "google_conflict" | "google_link_required"; user?: never };
 
 // Google's immutable subject is the identity key. Linking by email is only allowed when the
-// existing account's email ownership is already verified (OTP/Google) or the same user is signed in.
+// existing account's email ownership is already verified (OTP/Google), the same user is signed
+// in, or the OTP route explicitly confirms ownership of this email.
 export async function resolveGoogleUser(
   identity: { sub: string; email: string; name?: string },
-  options: { authenticatedUserId?: Types.ObjectId | string | null } = {},
+  options: {
+    authenticatedUserId?: Types.ObjectId | string | null;
+    emailOwnershipVerified?: boolean;
+  } = {},
 ): Promise<GoogleLinkResult> {
   await connectToDatabase();
   const email = identity.email.trim().toLowerCase();
@@ -93,7 +97,7 @@ export async function resolveGoogleUser(
       options.authenticatedUserId &&
         byEmail._id.toString() === String(options.authenticatedUserId),
     );
-    if (!byEmail.emailVerified && !sessionOwnsAccount) {
+    if (!byEmail.emailVerified && !sessionOwnsAccount && !options.emailOwnershipVerified) {
       return { error: "google_link_required" };
     }
 

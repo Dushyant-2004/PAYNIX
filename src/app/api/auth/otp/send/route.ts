@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { isDuplicateKeyError, readJsonBody } from "@/lib/api/request";
 import { generateOtpCode, hashOtpCode, OTP_RESEND_COOLDOWN_MS, OTP_TTL_MS } from "@/lib/auth/otp";
+import { getPendingGoogleIdentity } from "@/lib/auth/google-pending";
 import { createSession } from "@/lib/auth/session";
 import { getTrustedEmail } from "@/lib/auth/trusted";
 import { connectToDatabase } from "@/lib/db/mongodb";
@@ -28,8 +29,10 @@ export function POST(request: Request) {
 
     await connectToDatabase();
 
-    // A browser with a valid, non-revoked trusted-device token skips the OTP step.
-    const trusted = await getTrustedEmail();
+    // A browser with a valid, non-revoked trusted-device token skips the OTP step, except
+    // during a Google sign-in that explicitly requires fresh OTP verification.
+    const pendingGoogle = await getPendingGoogleIdentity();
+    const trusted = pendingGoogle?.email === email ? null : await getTrustedEmail();
     if (trusted && trusted.email === email) {
       const user = await UserModel.findOne({ _id: trusted.userId, email });
       if (user?.emailVerified) {

@@ -8,6 +8,9 @@ const createdSessions = [];
 const resolvedEmails = [];
 let mockedTrustedEmail = null;
 let trustedUser = null;
+let mockedPendingGoogle = null;
+const resolvedGoogleIdentities = [];
+let pendingGoogleCleared = 0;
 
 mock.module("@/lib/db/mongodb", {
   namedExports: { connectToDatabase: async () => {} },
@@ -16,6 +19,15 @@ mock.module("@/lib/auth/session", {
   namedExports: {
     createSession: async (userId) => {
       createdSessions.push(userId);
+    },
+  },
+});
+mock.module("@/lib/auth/google-pending", {
+  namedExports: {
+    getPendingGoogleIdentity: async () => mockedPendingGoogle,
+    clearPendingGoogleIdentity: async () => {
+      pendingGoogleCleared += 1;
+      mockedPendingGoogle = null;
     },
   },
 });
@@ -34,6 +46,16 @@ mock.module("@/lib/auth/users", {
         _id: "user-1",
         name: "Test User",
         email,
+      };
+    },
+    resolveGoogleUser: async (identity, options) => {
+      resolvedGoogleIdentities.push({ identity, options });
+      return {
+        user: {
+          _id: "google-user-1",
+          name: identity.name ?? "Google User",
+          email: identity.email,
+        },
       };
     },
   },
@@ -89,6 +111,9 @@ beforeEach(() => {
   resolvedEmails.length = 0;
   mockedTrustedEmail = null;
   trustedUser = null;
+  mockedPendingGoogle = null;
+  resolvedGoogleIdentities.length = 0;
+  pendingGoogleCleared = 0;
   resetRateLimitStore();
   setRateLimitStore(memoryRateLimitStore);
   delete process.env.TRUSTED_PROXY_HOPS;
@@ -217,6 +242,53 @@ test("trusted-device sign-in does not bypass email verification for legacy accou
   assert.deepEqual(await bodyOf(response), { sent: true });
   assert.equal(createdSessions.length, 0);
   assert.equal(sentEmails.length, 1);
+});
+
+test("pending Google sign-in sends OTP even with a trusted device cookie", async () => {
+  const email = "google-trusted@example.com";
+  mockedTrustedEmail = { email, userId: "user-1" };
+  trustedUser = { _id: "user-1", email, emailVerified: true };
+  mockedPendingGoogle = { sub: "google-sub-trusted", email, name: "Google User" };
+
+  const response = await sendRoute.POST(post("/api/auth/otp/send", { email }));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await bodyOf(response), { sent: true });
+  assert.equal(createdSessions.length, 0);
+  assert.equal(sentEmails.length, 1);
+});
+
+test("pending Google sign-in links the Google identity only after OTP verification", async () => {
+  const email = "google-otp@example.com";
+  mockedPendingGoogle = { sub: "google-sub-otp", email, name: "Google User" };
+  seedOtp(email, "123456");
+
+  const response = await verifyRoute.POST(
+    post("/api/auth/otp/verify", { email, code: "123456" }),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(resolvedGoogleIdentities.length, 1);
+  assert.equal(resolvedGoogleIdentities[0].identity.sub, "google-sub-otp");
+  assert.equal(resolvedGoogleIdentities[0].options.emailOwnershipVerified, true);
+  assert.equal(resolvedEmails.length, 0);
+  assert.deepEqual(createdSessions, ["google-user-1"]);
+  assert.equal(pendingGoogleCleared, 1);
+});
+
+test("OTP verify clears a pending Google prompt when a different email is verified", async () => {
+  const email = "different@example.com";
+  mockedPendingGoogle = { sub: "google-sub-other", email: "other@example.com" };
+  seedOtp(email, "123456");
+
+  const response = await verifyRoute.POST(
+    post("/api/auth/otp/verify", { email, code: "123456" }),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(resolvedGoogleIdentities.length, 0);
+  assert.deepEqual(resolvedEmails, [email]);
+  assert.equal(pendingGoogleCleared, 1);
 });
 
 test("concurrent sends leave at most one active code", async () => {

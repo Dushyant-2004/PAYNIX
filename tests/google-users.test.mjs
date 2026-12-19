@@ -131,6 +131,24 @@ test("Google refuses to silently link an existing unverified email account", asy
   assert.equal(users[0].googleSub, undefined);
 });
 
+test("Google links an existing unverified account only after OTP proves email ownership", async () => {
+  users.push({
+    _id: "user-legacy",
+    name: "Legacy",
+    email: "legacy-otp@example.com",
+    passwordHash: "hash",
+    emailVerified: false,
+  });
+  const result = await resolveGoogleUser(
+    { sub: "google-sub-verified-otp", email: "legacy-otp@example.com" },
+    { emailOwnershipVerified: true },
+  );
+  assert.equal(result.error, undefined);
+  assert.equal(result.user.googleSub, "google-sub-verified-otp");
+  assert.equal(result.user.emailVerified, true);
+  assert.equal(sessionRevocations.length, 1);
+});
+
 test("Google links an existing unverified account only from the authenticated session", async () => {
   users.push({
     _id: "user-legacy",

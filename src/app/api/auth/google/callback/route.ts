@@ -10,7 +10,9 @@ import {
   verifyGoogleIdToken,
 } from "@/lib/auth/google-oidc";
 import { createSession, getAuthenticatedUser } from "@/lib/auth/session";
+import { setPendingGoogleIdentity } from "@/lib/auth/google-pending";
 import { resolveGoogleUser } from "@/lib/auth/users";
+import { getOnboardingStage, pathForStage } from "@/lib/auth/onboarding";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getRateLimitClientId } from "@/lib/security/rate-limit-client";
 import { getEnvironment } from "@/lib/validation/env";
@@ -96,13 +98,22 @@ export async function GET(request: Request) {
     });
 
     const authenticated = await getAuthenticatedUser();
-    const result = await resolveGoogleUser(claims, {
-      authenticatedUserId: authenticated?._id ?? null,
-    });
-    if (result.error) return fail(result.error);
+    if (authenticated) {
+      const result = await resolveGoogleUser(claims, {
+        authenticatedUserId: authenticated._id,
+      });
+      if (result.error) return fail(result.error);
+      await createSession(result.user._id);
+      return NextResponse.redirect(
+        new URL(pathForStage(getOnboardingStage(result.user)), origin),
+      );
+    }
 
-    await createSession(result.user._id);
-    return NextResponse.redirect(new URL("/onboarding/wallet", origin));
+    // Unauthenticated Google sign-in always confirms mailbox control through OTP before
+    // creating or linking an account. The signed cookie carries only the verified Google
+    // identity until the OTP route consumes it.
+    await setPendingGoogleIdentity(claims);
+    return NextResponse.redirect(new URL("/login?google=verify", origin));
   } catch (error) {
     if (error instanceof GoogleIdTokenError) {
       if (error.reason === "email_unverified") return fail("google_email_unverified");

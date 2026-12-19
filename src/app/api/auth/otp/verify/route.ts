@@ -3,9 +3,10 @@ import { ApiError } from "@/lib/api/api-error";
 import { apiHandler } from "@/lib/api/api-handler";
 import { readJsonBody } from "@/lib/api/request";
 import { OTP_MAX_ATTEMPTS, otpMatches } from "@/lib/auth/otp";
+import { clearPendingGoogleIdentity, getPendingGoogleIdentity } from "@/lib/auth/google-pending";
 import { createSession } from "@/lib/auth/session";
 import { setTrustedEmail } from "@/lib/auth/trusted";
-import { findOrCreateEmailUser } from "@/lib/auth/users";
+import { findOrCreateEmailUser, resolveGoogleUser } from "@/lib/auth/users";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { OtpModel } from "@/lib/db/models/otp.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -73,7 +74,24 @@ export function POST(request: Request) {
       );
     }
 
-    const user = await findOrCreateEmailUser(email);
+    const pendingGoogle = await getPendingGoogleIdentity();
+    let user;
+    if (pendingGoogle?.email === email) {
+      // OTP verification proves ownership of the pending Google email, so linking is safe.
+      const result = await resolveGoogleUser(pendingGoogle, { emailOwnershipVerified: true });
+      if (result.error) {
+        await clearPendingGoogleIdentity();
+        throw new ApiError(
+          409,
+          "This Google account can't be linked to that PAYNIX account. Sign in another way or contact support.",
+          "GOOGLE_CONFLICT",
+        );
+      }
+      user = result.user;
+    } else {
+      user = await findOrCreateEmailUser(email);
+    }
+    if (pendingGoogle) await clearPendingGoogleIdentity();
     await createSession(user._id);
     await setTrustedEmail(user);
     return NextResponse.json({
