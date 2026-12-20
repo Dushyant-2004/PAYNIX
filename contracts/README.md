@@ -2,7 +2,7 @@
 
 Isolated Hardhat 3 + FHEVM workspace for PAYNIX smart-contract development. It is independent of the root Next.js application and has its own dependencies, configuration, and local FHEVM testing setup.
 
-This workspace currently contains only the official `FHECounter` toolchain-verification example. No PAYNIX payroll contract or browser integration exists yet.
+This workspace contains the official `FHECounter` toolchain-verification example and the `ConfidentialPayroll` commitment registry. It remains isolated from the root application; no browser integration exists yet.
 
 ## Verified upstream setup
 
@@ -10,9 +10,11 @@ Based on the maintained official template [`zama-ai/fhevm-hardhat-template`](htt
 
 Requirements:
 
-- Node.js `>=22.23.4`
+- Node.js `>=22.23.4`; use a supported LTS line such as Node 22.23.4+ or Node 24.x (avoid odd/EOL releases such as Node 23)
 - npm `>=10`
 - ESM package (`"type": "module"`), required by Hardhat 3
+
+This workspace is pinned to Node `24.24.0` in `.node-version` for version managers. Local verification used Node `24.24.0` and npm `11.21.3` with no engine warnings.
 
 Key dependency versions (pinned to the versions resolved in the maintained official template lockfile):
 
@@ -31,13 +33,13 @@ The npm `latest` tags for `@fhevm/solidity`, `@fhevm/sdk`, and `@fhevm/hardhat-p
 ## Commands
 
 ```sh
-npm install
+npm ci
 npm run compile
 npm run build:ts
 npm test
 ```
 
-The plugin runs a local cleartext FHEVM stack on the in-process Hardhat network for tests. `FHECounter` inherits `ZamaMultiChainConfig`, which supports BSC Testnet chain ID `97` and local chain ID `31337`.
+The plugin runs a local cleartext FHEVM stack on the in-process Hardhat network for tests. The default in-process network disables the EIP-7825 per-transaction gas cap so the maximum-size payroll tests can run; this does not change `localhost` or BSC Testnet configuration. `FHECounter` and `ConfidentialPayroll` inherit `ZamaMultiChainConfig`, which supports BSC Testnet chain ID `97` and local chain ID `31337`.
 
 ## BNB Smart Chain Testnet configuration
 

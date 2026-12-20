@@ -22,6 +22,12 @@ export default defineConfig({
     },
   },
   networks: {
+    // The payroll integration tests exceed EIP-7825's default 2^24 per-transaction cap.
+    // Keep this relaxation scoped to the in-process test network; production networks are unchanged.
+    default: {
+      type: "edr-simulated",
+      transactionGasCap: false,
+    },
     // Local FHEVM test/development network.
     localhost: {
       type: "http",
