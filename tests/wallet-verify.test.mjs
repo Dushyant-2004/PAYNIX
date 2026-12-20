@@ -135,3 +135,24 @@ test("wallet nonces are scoped to the authenticated user", async () => {
   assert.equal(lookupFilter.userId, "user-1");
   assert.equal(userUpdates.length, 0);
 });
+
+test("wallet verification rejects a wallet already connected to another mail account", async () => {
+  UserModel.findOneAndUpdate = () => ({
+    select: async () => {
+      userUpdates.push(true);
+      const error = new Error("duplicate wallet");
+      error.code = 11000;
+      throw error;
+    },
+  });
+
+  const response = await verifyRoute.POST(postVerify());
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.error.code, "WALLET_IN_USE");
+  assert.equal(
+    body.error.message,
+    "Wallet has been connected to other mail account. You cannot connect to this wallet. Use another wallet to proceed.",
+  );
+});

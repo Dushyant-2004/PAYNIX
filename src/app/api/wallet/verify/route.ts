@@ -8,6 +8,7 @@ import {
   buildWalletMessage,
   hashWalletNonce,
   WALLET_CHAIN_ID,
+  WALLET_IN_USE_MESSAGE,
   WALLET_PROVIDER,
 } from "@/lib/auth/wallet";
 import { connectToDatabase } from "@/lib/db/mongodb";
@@ -118,11 +119,7 @@ export function POST(request: Request) {
       });
     } catch (error) {
       if (isDuplicateKeyError(error)) {
-        throw new ApiError(
-          409,
-          "This wallet is already linked to another PAYNIX account.",
-          "WALLET_IN_USE",
-        );
+        throw new ApiError(409, WALLET_IN_USE_MESSAGE, "WALLET_IN_USE");
       }
       throw error;
     }

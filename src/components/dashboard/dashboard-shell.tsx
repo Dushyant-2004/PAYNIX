@@ -10,6 +10,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -336,7 +337,10 @@ export function DashboardShell({
                       <p className="truncate text-base font-semibold text-inktext">{user.name}</p>
                       <p className="mt-0.5 truncate text-sm text-mutedtext">{user.email}</p>
                     </div>
-                    <Link className={`mt-1.5 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-inktext transition-colors hover:bg-mist ${focusRing}`} href="/dashboard/settings" onClick={() => setProfileOpen(false)}>
+                    <Link className={`mt-1.5 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-inktext transition-colors hover:bg-mist ${focusRing}`} href="/" onClick={() => setProfileOpen(false)}>
+                      <Home className="size-3.5 text-mutedtext" aria-hidden="true" /> Home Page
+                    </Link>
+                    <Link className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-inktext transition-colors hover:bg-mist ${focusRing}`} href="/dashboard/settings" onClick={() => setProfileOpen(false)}>
                       <Settings className="size-3.5 text-mutedtext" aria-hidden="true" /> Profile &amp; settings
                     </Link>
                     <button

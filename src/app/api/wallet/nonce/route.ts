@@ -8,9 +8,11 @@ import {
   buildWalletMessage,
   hashWalletNonce,
   WALLET_CHAIN_ID,
+  WALLET_IN_USE_MESSAGE,
   WALLET_NONCE_TTL_MS,
 } from "@/lib/auth/wallet";
 import { connectToDatabase } from "@/lib/db/mongodb";
+import { UserModel } from "@/lib/db/models/user.model";
 import { WalletNonceModel } from "@/lib/db/models/wallet-nonce.model";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { requireSameOrigin } from "@/lib/security/request";
@@ -56,6 +58,13 @@ export function POST(request: Request) {
     }
 
     await connectToDatabase();
+    const walletOwnedByOtherAccount = await UserModel.exists({
+      _id: { $ne: user._id },
+      walletAddress: address,
+    });
+    if (walletOwnedByOtherAccount) {
+      throw new ApiError(409, WALLET_IN_USE_MESSAGE, "WALLET_IN_USE");
+    }
     await WalletNonceModel.deleteMany({ userId: user._id, consumedAt: null });
 
     const nonce = randomBytes(16).toString("hex");

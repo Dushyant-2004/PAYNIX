@@ -6,6 +6,8 @@ export const WALLET_CHAIN_ID = 97;
 export const WALLET_CHAIN_NAME = "BNB Smart Chain Testnet";
 export const WALLET_PROVIDER = "MetaMask";
 export const WALLET_NONCE_TTL_MS = 5 * 60 * 1000;
+export const WALLET_IN_USE_MESSAGE =
+  "Wallet has been connected to other mail account. You cannot connect to this wallet. Use another wallet to proceed.";
 
 export function hashWalletNonce(nonce: string) {
   const { SESSION_SECRET } = getEnvironment();
