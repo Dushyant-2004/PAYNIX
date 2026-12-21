@@ -37,6 +37,21 @@ export interface PayrollExecutionRecord {
   recordedAt: Date;
 }
 
+export interface PayrollFhevmCommitmentRecord {
+  chainId: 97;
+  contractAddress: string;
+  commitmentId: string;
+  payrollId: string;
+  payrollVersion: number;
+  recipientMetadataHash: string;
+  intentNonce: string;
+  transactionHash: string;
+  blockNumber: number;
+  employerAddress: string;
+  employeeAddresses: string[];
+  confirmedAt: Date;
+}
+
 export interface PayrollRecord {
   _id: Types.ObjectId;
   companyId: Types.ObjectId;
@@ -66,6 +81,7 @@ export interface PayrollRecord {
   failedAt?: Date;
   failureReason?: string;
   execution?: PayrollExecutionRecord;
+  fhevmCommitments?: PayrollFhevmCommitmentRecord[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,6 +149,34 @@ const payrollExecutionSchema = new Schema<PayrollExecutionRecord>(
   { _id: false },
 );
 
+const payrollFhevmCommitmentSchema = new Schema<PayrollFhevmCommitmentRecord>(
+  {
+    chainId: { type: Number, required: true, enum: [97] },
+    contractAddress: { type: String, required: true, lowercase: true },
+    commitmentId: { type: String, required: true, lowercase: true },
+    payrollId: { type: String, required: true, lowercase: true },
+    payrollVersion: { type: Number, required: true, min: 1, max: 0xffffffff },
+    recipientMetadataHash: { type: String, required: true, lowercase: true },
+    intentNonce: { type: String, required: true, lowercase: true },
+    transactionHash: { type: String, required: true, lowercase: true },
+    blockNumber: { type: Number, required: true, min: 0 },
+    employerAddress: { type: String, required: true, lowercase: true },
+    employeeAddresses: {
+      type: [{ type: String, required: true, lowercase: true }],
+      required: true,
+      validate: {
+        validator: (addresses: string[]) =>
+          addresses.length > 0 &&
+          addresses.length <= 100 &&
+          new Set(addresses).size === addresses.length,
+        message: "FHEVM commitment must have unique employee addresses.",
+      },
+    },
+    confirmedAt: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
 const payrollSchema = new Schema<PayrollRecord>(
   {
     companyId: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -175,6 +219,7 @@ const payrollSchema = new Schema<PayrollRecord>(
     failedAt: { type: Date },
     failureReason: { type: String, trim: true, maxlength: 300 },
     execution: { type: payrollExecutionSchema },
+    fhevmCommitments: { type: [payrollFhevmCommitmentSchema], default: [] },
   },
   { timestamps: true, versionKey: false },
 );

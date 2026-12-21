@@ -193,7 +193,7 @@ export function DashboardShell({
         <div className="px-3 pb-4 pt-2">
           <div
             className={`rounded-xl border border-forest-line bg-forest-2/70 p-4 ${collapsed ? "md:flex md:justify-center md:p-2.5" : ""}`}
-            title={collapsed ? "Zama FHE · not enabled in this release" : undefined}
+            title={collapsed ? "Zama FHE · payroll integration requires deployment" : undefined}
           >
             {collapsed ? (
               <span className="grid size-8 place-items-center rounded-lg bg-white/10 text-white"><Shield className="size-4" aria-hidden="true" /></span>
@@ -203,7 +203,7 @@ export function DashboardShell({
                 <p className="mt-2 text-xs leading-5 text-white/60">Confidential compute layer for encrypted finance.</p>
                 <p className="mt-2.5 flex items-start gap-2 text-xs leading-4 text-white/50">
                   <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full bg-leaf" />
-                  FHE integration is not enabled in this release.
+                  Encrypted payroll is available after you deploy and configure the contract.
                 </p>
                 <Link className={`mt-3 flex h-9 items-center justify-center rounded-lg border border-white/15 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/5 ${focusRing}`} href="/dashboard/settings" onClick={() => setMobileOpen(false)}>
                   Account settings
@@ -212,7 +212,7 @@ export function DashboardShell({
             )}
           </div>
           {!collapsed && (
-            <p className="mt-3 px-1 text-xs leading-4 text-white/30">Preview build · Records stored in MongoDB, not FHE-encrypted.</p>
+            <p className="mt-3 px-1 text-xs leading-4 text-white/30">MongoDB payroll records remain plaintext; FHE protects only the on-chain amounts.</p>
           )}
         </div>
       </aside>

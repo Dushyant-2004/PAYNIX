@@ -4,7 +4,7 @@
   <img src="./public/images/paynix-logo-transparent.png" alt="PAYNIX logo" width="422" />
 </p>
 
-PAYNIX is an early-stage digital finance workspace. The current release supports account authentication, wallet ownership verification and testnet balance reading, plus application records. Confidential payments and Zama FHE are future work; PAYNIX does not currently execute payments or provide confidential financial computation.
+PAYNIX is an early-stage digital finance workspace. It supports account authentication, wallet ownership verification, testnet balance reading, payroll drafts, and an opt-in Zama FHEVM payroll commitment/decryption flow. Payroll FHE is unavailable until the operator deploys and configures the contract. PAYNIX does not execute payments or transfer funds.
 
 ## What the app does
 
@@ -15,6 +15,7 @@ PAYNIX is an early-stage digital finance workspace. The current release supports
 - Mandatory two-stage onboarding after sign-in: MetaMask wallet ownership verification on BNB Smart Chain Testnet (chain ID 97), then a welcome confirmation step before the dashboard unlocks.
 - Server-side live native testnet (`tBNB`) balance lookup for the account's verified wallet.
 - MongoDB-backed payment, employee, payroll, and notification record APIs.
+- FHEVM SDK integration for opt-in encrypted BNB Smart Chain Testnet payroll commitments and wallet-authorized decryption of the employer's encrypted total or an employee's own encrypted salary, after a contract address is configured.
 - Request validation, ownership-scoped database operations, decimal-string money values, and security headers.
 
 ## Onboarding and wallet verification
@@ -36,7 +37,18 @@ Wallet ownership is proven without a transaction or gas fee:
 
 ## Important product boundary
 
-Wallet connection is used for identity verification and reading the verified wallet's live native testnet balance. The app does **not** send blockchain transactions, move funds, deploy contracts, or implement Zama FHE. Payment and payroll creation writes ordinary MongoDB records only. Database values are not FHE-encrypted and are not guaranteed confidential. The dashboard Available balance is loaded from the verified wallet on BNB Smart Chain Testnet; no demo balance is shown. Other dashboard figures that are not backed by stored records should be treated as illustrative.
+Wallet connection is used for identity verification and reading the verified wallet's live native testnet balance. If the operator configures a deployed PAYNIX payroll contract, the payroll screen can ask MetaMask to submit encrypted payroll commitments and sign short-lived decryption permits. This does **not** deploy contracts, make payments, or move funds. When the contract address is absent, encrypted payroll actions are unavailable. The dashboard Available balance is loaded from the verified wallet on BNB Smart Chain Testnet; no demo balance is shown. Other dashboard figures that are not backed by stored records should be treated as illustrative.
+
+### Confidential payroll boundary and limitations
+
+- The contract stores encrypted employee amount handles and a homomorphically computed encrypted total. The employer can decrypt only the total, while each employee wallet can decrypt only its own amount (a one-employee total necessarily equals that employee's amount).
+- All FHEVM ACL permissions are persistent; historical access is not revocable. Public transaction metadata includes wallet addresses, payroll identifier/version, employee count, timestamps, commitment IDs, and encrypted handles. Encryption does not hide this metadata.
+- The employer supplies employee wallet addresses. PAYNIX checks their format and uniqueness but cannot prove that a supplied address is actually controlled by the named employee; verify each address before committing because granted historical ACL permissions cannot be revoked.
+- Payroll drafts, employee salary records, review responses, and their totals remain plaintext in MongoDB and are visible to the authenticated employer. The FHE commitment protects on-chain amount values only; it does not make database records, browser memory, RPC traffic, or application logs confidential.
+- The browser encrypts at most 16 `euint128` salaries per input proof and caps payrolls at 100 employees. Amounts use eight decimal places and are range-checked before encryption using decimal-string/`bigint` arithmetic.
+- Existing payroll documents are not rewritten by a schema migration. Legacy or uncommitted drafts cannot be approved until they are committed using valid employee wallets; their immutable salary snapshots cannot be edited in the UI, so records without usable wallet addresses require an explicit reviewed data migration or a distinct new payroll run.
+- BNB Smart Chain Testnet FHEVM operation has not been live-verified from this repository. Relayer authorization, proof-generation limits, transaction HCU/gas, and network availability can depend on the deployed FHEVM protocol and service policies. The app uses the SDK's legacy V1 user-decryption permit for compatibility; protocol support must be verified before production use.
+- A successful local build or contract test is not evidence that the contract is deployed, that a configured address is correct, or that BNB Testnet accepts a transaction. The contract's public API also cannot synchronously inspect malformed encrypted plaintext values; callers must preserve the documented input bounds.
 
 Password reset, password changes, and wallet-based account recovery are not enabled. PAYNIX never asks users to provide seed phrases or private keys.
 
@@ -58,6 +70,7 @@ Use Node.js 22.15 or newer (verified on Node.js 23.6) and npm. `npm test` uses N
    - `NEXT_PUBLIC_APP_URL`: the local app URL, normally `http://localhost:3000`.
    - Email OTP delivery requires SMTP in every environment: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. Missing SMTP configuration returns an error; sign-in codes are never written to logs. Use implicit TLS on port `465`, or STARTTLS (TLS 1.2+) on a non-465 port. Google OAuth values are optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`.
    - Optional hardening values: `TRUSTED_PROXY_HOPS` (number of explicitly trusted reverse proxies; default `0` ignores forwarding headers), `TRUSTED_DEVICE_TTL_SECONDS` (trusted-device lifetime, default 7 days), and `SESSION_IDLE_TIMEOUT_SECONDS` (idle session timeout, default 24 hours).
+   - Optional FHEVM values, required only to enable encrypted payroll after you deploy the contract yourself: `FHEVM_CONTRACT_ADDRESS` (deployed `ConfidentialPayroll` address), `BSC_TESTNET_RPC_URL` (public JSON-RPC endpoint), and `SEPOLIA_RPC_URL` (key-verification RPC used by the SDK). RPC URLs are public endpoints, not credentials. The app does not need or accept a wallet private key; MetaMask submits payroll transactions. Keep deployment credentials in the contracts workspace Hardhat keystore, never in `.env.local` or source control. No contract is deployed by these instructions.
 
    For production email, configure SPF, DKIM, and DMARC records for the sending domain and keep SMTP credentials in a secret manager. For Google OAuth, register the production redirect URI in Google Cloud Console. Wallet verification needs no additional environment variables. To test it manually, install the MetaMask browser extension and add or allow BNB Smart Chain Testnet (chain ID `97`, currency `tBNB`).
 
@@ -80,6 +93,8 @@ npm start
 ```
 
 `npm start` serves the production build and therefore requires `npm run build` first.
+
+The contracts workspace is independent. Run its local checks from `contracts/` with `npm run compile`, `npm run build:ts`, and `npm test`. These commands do not deploy anything. Deployment is intentionally left to the operator.
 
 ## API routes
 
@@ -104,11 +119,15 @@ npm start
 | PATCH, DELETE | `/api/employees/[id]` | Update or remove an owned employee |
 | GET, POST | `/api/payroll` | List or create draft payroll records |
 | GET | `/api/payroll/[id]` | Read an owned payroll record |
+| POST | `/api/payroll/[id]/commitment` | Verify a successful on-chain encrypted payroll commitment and record its metadata |
+| GET | `/api/payroll/[id]/ciphertext` | Return the encrypted total or the verified employee wallet's own salary handle |
+| GET | `/api/payroll/employee` | List encrypted payrolls shared with the verified employee wallet without returning salary amounts |
+| GET | `/api/fhevm/config` | Return public FHEVM network configuration when the deployed contract is configured |
 | GET | `/api/notifications` | List account-scoped notifications |
 | PATCH | `/api/notifications/[id]` | Update an owned notification's read state |
 | GET, PATCH | `/api/settings` | Read or update the current user's display name |
 
-Payroll totals are calculated server-side from employee salary records using integer arithmetic. API pagination is capped, and mutable browser requests require a matching `Origin`. Existing payment, employee, payroll, notification, and settings APIs require both an authenticated session and completed onboarding.
+Payroll totals are calculated server-side from employee salary records using integer arithmetic. Approve/process/retry actions require a confirmed on-chain commitment. The commitment confirmation API independently checks the BNB Testnet receipt, originating wallet, call arguments, event, and contract state before storing metadata. API pagination is capped, and mutable browser requests require a matching `Origin`. Existing payment, employee, payroll, notification, and settings APIs require both an authenticated session and completed onboarding.
 
 ## Security notes
 

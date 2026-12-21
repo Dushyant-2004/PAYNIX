@@ -224,8 +224,8 @@ export function DashboardOverview({ name }: { name: string }) {
             <p className="text-base text-mutedtext">FHE layer</p>
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft text-leaf-dark"><ShieldCheck className="size-[18px]" /></span>
           </div>
-          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]">Planned</p>
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Not enabled in this release</p>
+          <p className="mt-2 text-3xl font-bold tracking-[-0.03em] text-inktext sm:text-[2.1rem]">Payroll only</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-mutedtext"><span aria-hidden="true" className="size-1.5 rounded-full bg-leaf" /> Requires your contract deployment</p>
         </section>
       </div>
 
@@ -313,7 +313,7 @@ export function DashboardOverview({ name }: { name: string }) {
           </span>
           <h2 className="mt-4 text-lg font-semibold text-inktext">Your security is our priority</h2>
           <p className="mt-2 max-w-xs text-base leading-6 text-mutedtext">
-            Sessions are protected, records stay scoped to your account, and your wallet ownership is verified. FHE encryption is not enabled yet.
+            Sessions are protected and records stay scoped to your account. Confidential payroll uses encrypted on-chain commitments once your contract is deployed and configured; MongoDB payroll records remain plaintext.
           </p>
           <Link className="mt-4 inline-flex items-center gap-1.5 rounded text-base font-medium text-leaf-dark transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf" href="/dashboard/settings">
             Account settings <ArrowRight className="size-4" aria-hidden="true" />

@@ -58,6 +58,13 @@ export const payrollActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reopen") }),
 ]);
 
+export const fhevmCommitmentConfirmationSchema = z.object({
+  transactionHash: z.string().regex(/^0x[a-fA-F0-9]{64}$/).transform((value) => value.toLowerCase()),
+  payrollVersion: z.number().int().min(1).max(0xffffffff),
+  intentNonce: z.string().regex(/^0x[a-fA-F0-9]{64}$/).transform((value) => value.toLowerCase()),
+  recipientMetadataHash: z.string().regex(/^0x[a-fA-F0-9]{64}$/).transform((value) => value.toLowerCase()),
+});
+
 export const isoDateSchema = z
   .string()
   .trim()

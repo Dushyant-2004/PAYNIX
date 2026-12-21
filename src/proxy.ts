@@ -5,14 +5,37 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
+  const rpcOrigins = [
+    process.env.BSC_TESTNET_RPC_URL ||
+      "https://bsc-testnet-rpc.publicnode.com",
+    process.env.SEPOLIA_RPC_URL ||
+      "https://ethereum-sepolia-rpc.publicnode.com",
+  ].flatMap((value) => {
+    if (!value) return [];
+    try {
+      return [new URL(value).origin];
+    } catch {
+      return [];
+    }
+  });
+  const connectSources = [
+    "'self'",
+    ...(isDev ? ["ws:", "wss:"] : []),
+    "https://relayer.testnet.zama.org",
+    "https://*.s3.amazonaws.com",
+    "https://s3.amazonaws.com",
+    "https://*.s3.eu-west-3.amazonaws.com",
+    "https://s3.eu-west-3.amazonaws.com",
+    ...rpcOrigins,
+  ];
   const contentSecurityPolicy = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // Next dev HMR needs a WebSocket connection; production stays same-origin only.
-    isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
+    `connect-src ${connectSources.join(" ")}`,
+    "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

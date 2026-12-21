@@ -2,7 +2,7 @@
 
 Isolated Hardhat 3 + FHEVM workspace for PAYNIX smart-contract development. It is independent of the root Next.js application and has its own dependencies, configuration, and local FHEVM testing setup.
 
-This workspace contains the official `FHECounter` toolchain-verification example and the `ConfidentialPayroll` commitment registry. It remains isolated from the root application; no browser integration exists yet.
+This workspace contains the official `FHECounter` toolchain-verification example and the `ConfidentialPayroll` commitment registry. Its dependencies and local FHEVM tests remain isolated from the root application. The root Next.js app contains an SDK adapter that targets this contract's ABI, but remains disabled until an operator configures a deployed address.
 
 ## Verified upstream setup
 
@@ -51,3 +51,9 @@ npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
 ```
 
 No deployment to BNB Smart Chain Testnet has been performed as part of this setup. Do not commit secrets or use real private keys.
+
+## Deployment status and readiness
+
+The contract has local compilation, TypeScript, and FHEVM cleartext tests only. It has not been deployed or verified against a live BNB Smart Chain Testnet FHEVM network. Live relayer authorization, proof limits, transaction HCU/gas, and network behavior still need operator verification. The root payroll integration does not deploy contracts; after you independently deploy, set `FHEVM_CONTRACT_ADDRESS`, `BSC_TESTNET_RPC_URL`, and `SEPOLIA_RPC_URL` in the app environment to enable it. Never put a deployer private key in the application environment.
+
+Review the ACL model before deployment: employer access is limited to the encrypted payroll total, each employee is granted access to their own encrypted salary, and historical FHE permissions are not revocable. Public transaction metadata includes wallet addresses, payroll IDs/versions, employee counts, timestamps, commitment IDs, and encrypted handles. MongoDB payroll records remain plaintext and are outside the contract's privacy boundary. The contract does not custody or move funds.

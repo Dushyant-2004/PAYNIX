@@ -43,6 +43,13 @@ export interface PayrollApprovalCandidate {
   employeeIds?: unknown;
   totalAmount?: unknown;
   currency?: unknown;
+  items?: Array<{ walletAddress?: unknown }>;
+  fhevmCommitments?: Array<{
+    chainId?: unknown;
+    contractAddress?: unknown;
+    employeeAddresses?: unknown;
+    confirmedAt?: unknown;
+  }>;
 }
 
 export function getPayrollApprovalIssue(payroll: PayrollApprovalCandidate) {
@@ -67,6 +74,42 @@ export function getPayrollApprovalIssue(payroll: PayrollApprovalCandidate) {
   }
   if (payroll.currency !== undefined && payroll.currency !== "USD") {
     return "Only USD payrolls can be approved.";
+  }
+
+  const commitment = payroll.fhevmCommitments?.at(-1);
+  if (
+    payroll.employeeIds.length > 100 ||
+    !commitment ||
+    commitment.chainId !== 97 ||
+    typeof commitment.contractAddress !== "string" ||
+    !commitment.confirmedAt ||
+    !Array.isArray(commitment.employeeAddresses) ||
+    commitment.employeeAddresses.length !== payroll.employeeIds.length
+  ) {
+    return "An on-chain encrypted payroll commitment is required before approval.";
+  }
+  if (
+    !Array.isArray(payroll.items) ||
+    payroll.items.length !== payroll.employeeIds.length ||
+    payroll.items.some(
+      (item) =>
+        typeof item.walletAddress !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(item.walletAddress),
+    )
+  ) {
+    return "Every employee must have a valid wallet address before approval.";
+  }
+  if (
+    commitment.employeeAddresses.some((address, index) => {
+      const itemAddress = payroll.items?.[index]?.walletAddress;
+      return (
+        typeof address !== "string" ||
+        typeof itemAddress !== "string" ||
+        address.toLowerCase() !== itemAddress.toLowerCase()
+      );
+    })
+  ) {
+    return "The encrypted commitment recipients do not match the payroll employees.";
   }
 
   return null;

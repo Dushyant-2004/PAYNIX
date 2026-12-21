@@ -51,6 +51,15 @@ test("payroll approval validation rejects empty, zero, malformed, and non-USD re
       employeeIds: ["employee-1"],
       totalAmount: "100.25",
       currency: "USD",
+      items: [{ walletAddress: "0x52908400098527886e0f7030069857d2e4169ee7" }],
+      fhevmCommitments: [
+        {
+          chainId: 97,
+          contractAddress: "0x0000000000000000000000000000000000000001",
+          employeeAddresses: ["0x52908400098527886e0f7030069857d2e4169ee7"],
+          confirmedAt: new Date(),
+        },
+      ],
     }),
     null,
   );
@@ -73,5 +82,31 @@ test("payroll approval validation rejects empty, zero, malformed, and non-USD re
       currency: "EUR",
     }),
     /USD/,
+  );
+  assert.match(
+    getPayrollApprovalIssue({
+      employeeIds: ["employee-1"],
+      totalAmount: "100",
+      currency: "USD",
+      items: [{ walletAddress: "0x52908400098527886e0f7030069857d2e4169ee7" }],
+    }),
+    /on-chain encrypted payroll commitment/,
+  );
+  assert.match(
+    getPayrollApprovalIssue({
+      employeeIds: ["employee-1"],
+      totalAmount: "100",
+      currency: "USD",
+      items: [{ walletAddress: "0x52908400098527886e0f7030069857d2e4169ee7" }],
+      fhevmCommitments: [
+        {
+          chainId: 97,
+          contractAddress: "0x0000000000000000000000000000000000000001",
+          employeeAddresses: ["0x8617e340b3d01fa5f11f306f4090fd50e238070d"],
+          confirmedAt: new Date(),
+        },
+      ],
+    }),
+    /recipients do not match/,
   );
 });

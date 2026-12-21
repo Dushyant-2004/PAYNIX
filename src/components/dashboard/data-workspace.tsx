@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { getAddress, isAddress, type Address, type Hex } from "viem";
 import {
   PAYROLL_FREQUENCIES,
   PAYROLL_FREQUENCY_LABELS,
@@ -16,6 +17,10 @@ import {
   PAYROLL_ACTION_LABELS,
   type PayrollAction,
 } from "@/lib/payroll/workflow";
+import {
+  createEncryptedPayrollTransaction,
+  decryptPayrollAmount,
+} from "@/lib/fhevm/browser";
 
 export type WorkspaceSection =
   | "payments"
@@ -88,6 +93,17 @@ type PayrollHistoryEvent = {
   note: string | null;
 };
 
+type EmployeePayrollRecord = {
+  id: string;
+  status: string;
+  frequency: PayrollFrequency;
+  periodStart: string;
+  periodEnd: string;
+  payDate: string;
+  commitmentId: string;
+  payrollVersion: number;
+};
+
 type PayrollReview = {
   id: string;
   employeeCount: number;
@@ -106,6 +122,12 @@ type PayrollReview = {
   failureReason: string | null;
   statusHistory: PayrollHistoryEvent[];
   items: PayrollReviewItem[];
+  fhevmCommitment: {
+    commitmentId: string;
+    payrollVersion: number;
+    transactionHash: string;
+    confirmedAt: string;
+  } | null;
 };
 
 function emptyEmployee(): EmployeeDraft {
@@ -197,7 +219,7 @@ export type WalletDetails = {
 
 const sectionTitles: Record<WorkspaceSection, { title: string; subtitle: string }> = {
   payments: { title: "Payments", subtitle: "Prepare payment records. No blockchain transfer is executed." },
-  payroll: { title: "Payroll", subtitle: "Create a draft from employee salary records. No payroll is sent." },
+  payroll: { title: "Payroll", subtitle: "Create payroll drafts and commit encrypted salary values on BNB Testnet. No payment is sent." },
   employees: { title: "Employees", subtitle: "Manage employee records and gross salary per pay period." },
   wallet: { title: "Wallet", subtitle: "Verified wallet details for your account." },
   activity: { title: "Activity", subtitle: "Review records created in your PAYNIX account." },
@@ -326,6 +348,19 @@ function parsePayrollReview(value: unknown): PayrollReview | null {
       typeof value.failureReason === "string" ? value.failureReason : null,
     statusHistory,
     items,
+    fhevmCommitment:
+      isRecord(value.fhevmCommitment) &&
+      typeof value.fhevmCommitment.commitmentId === "string" &&
+      typeof value.fhevmCommitment.payrollVersion === "number" &&
+      typeof value.fhevmCommitment.transactionHash === "string" &&
+      typeof value.fhevmCommitment.confirmedAt === "string"
+        ? {
+            commitmentId: value.fhevmCommitment.commitmentId,
+            payrollVersion: value.fhevmCommitment.payrollVersion,
+            transactionHash: value.fhevmCommitment.transactionHash,
+            confirmedAt: value.fhevmCommitment.confirmedAt,
+          }
+        : null,
   };
 }
 
@@ -344,10 +379,24 @@ function PayrollDraftReview({
   payroll,
   onClose,
   onAction,
+  onCommit,
+  onDecrypt,
+  committing,
+  decrypting,
+  decryptedAmount,
+  wallet,
+  confirmationPending,
 }: {
   payroll: PayrollReview;
   onClose: () => void;
   onAction: (action: PayrollAction, failureReason?: string) => Promise<void>;
+  onCommit: () => Promise<void>;
+  onDecrypt: () => Promise<void>;
+  committing: boolean;
+  decrypting: boolean;
+  decryptedAmount: string;
+  wallet?: WalletDetails;
+  confirmationPending: boolean;
 }) {
   const [pendingAction, setPendingAction] = useState<PayrollAction | null>(null);
   const [failureReason, setFailureReason] = useState("");
@@ -486,6 +535,60 @@ function PayrollDraftReview({
       </div>
 
       <div className="mt-5 border-t border-line pt-4">
+        <h3 className="text-sm font-medium text-paper">Encrypted commitment</h3>
+        {payroll.fhevmCommitment ? (
+          <div className="mt-2 rounded-2xl border border-line bg-ink p-4 text-sm">
+            <p className="text-paper/85">
+              Confirmed on BNB Smart Chain Testnet · version {payroll.fhevmCommitment.payrollVersion}
+            </p>
+            <p className="mt-1 break-all font-mono text-xs text-ash">
+              {payroll.fhevmCommitment.commitmentId}
+            </p>
+            <p className="mt-1 text-xs text-ash">
+              {formatPayrollTimestamp(payroll.fhevmCommitment.confirmedAt)} · no payment executed
+            </p>
+            <button
+              className={`${quietButton} mt-3`}
+              disabled={decrypting || !wallet?.address}
+              onClick={() => void onDecrypt()}
+              type="button"
+            >
+              {decrypting ? "Decrypting…" : "Decrypt my authorized amount"}
+            </button>
+            {decryptedAmount && (
+              <p className="mt-3 font-mono text-paper" role="status">
+                Authorized decrypted amount: {decryptedAmount} USD
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="mt-2 rounded-2xl border border-line bg-ink p-4">
+            <p className="text-sm leading-5 text-ash">
+              This payroll draft has no encrypted on-chain commitment. Every employee needs a unique BNB Testnet wallet.
+            </p>
+            <button
+              className={`${limeButton} mt-3`}
+              disabled={committing || !wallet?.address || wallet.chainId !== 97}
+              onClick={() => void onCommit()}
+              type="button"
+            >
+              {committing
+                ? confirmationPending
+                  ? "Confirming submitted transaction…"
+                  : "Encrypting and submitting…"
+                : confirmationPending
+                  ? "Retry commitment confirmation"
+                  : "Commit encrypted payroll"}
+            </button>
+            {(!wallet?.address || wallet.chainId !== 97) && (
+              <p className="mt-2 text-xs text-danger">
+                A verified BNB Smart Chain Testnet wallet is required.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="mt-5 border-t border-line pt-4">
         <h3 className="text-sm font-medium text-paper">Workflow actions</h3>
         <p className="mt-1 text-xs leading-5 text-ash">
           Workflow actions change status only. No payment is executed and no funds are moved.
@@ -517,8 +620,11 @@ function PayrollDraftReview({
           </div>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
-            {payroll.status === "draft" && (
+            {payroll.status === "draft" && payroll.fhevmCommitment && (
               <button className={limeButton} onClick={() => requestAction("approve")} type="button">Approve payroll</button>
+            )}
+            {payroll.status === "draft" && !payroll.fhevmCommitment && (
+              <p className="text-sm text-ash">Commit encrypted payroll before approval is available.</p>
             )}
             {payroll.status === "approved" && (
               <>
@@ -554,6 +660,8 @@ export function DataWorkspace({
   const router = useRouter();
   const [rows, setRows] = useState<WorkspaceRow[]>([]);
   const [employees, setEmployees] = useState<WorkspaceRow[]>([]);
+  const [employeePayrolls, setEmployeePayrolls] = useState<EmployeePayrollRecord[]>([]);
+  const [decryptedEmployeeAmounts, setDecryptedEmployeeAmounts] = useState<Record<string, string>>({});
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -565,6 +673,18 @@ export function DataWorkspace({
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(section !== "wallet");
   const [submitting, setSubmitting] = useState(false);
+  const [committingPayroll, setCommittingPayroll] = useState(false);
+  const [pendingCommitment, setPendingCommitment] = useState<{
+    payrollId: string;
+    transaction: {
+      transactionHash: Hex;
+      payrollVersion: number;
+      intentNonce: Hex;
+      recipientMetadataHash: Hex;
+    };
+  } | null>(null);
+  const [decryptingPayroll, setDecryptingPayroll] = useState(false);
+  const [decryptedAmount, setDecryptedAmount] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -588,10 +708,43 @@ export function DataWorkspace({
       setRows(parseRows(body));
 
       if (section === "payroll") {
-        const employeeResponse = await fetch("/api/employees?limit=100", { cache: "no-store" });
-        const employeeBody: unknown = await employeeResponse.json();
+        const [employeeResponse, ownPayrollResponse] = await Promise.all([
+          fetch("/api/employees?limit=100", { cache: "no-store" }),
+          fetch("/api/payroll/employee?limit=50", { cache: "no-store" }),
+        ]);
+        const [employeeBody, ownPayrollBody]: unknown[] = await Promise.all([
+          employeeResponse.json(),
+          ownPayrollResponse.json(),
+        ]);
         if (!employeeResponse.ok) throw new Error(errorText(employeeBody, "Unable to load employees."));
+        if (!ownPayrollResponse.ok) throw new Error(errorText(ownPayrollBody, "Unable to load employee payroll records."));
         setEmployees(parseRows(employeeBody));
+        setEmployeePayrolls(
+          isRecord(ownPayrollBody) && Array.isArray(ownPayrollBody.items)
+            ? ownPayrollBody.items.flatMap((item): EmployeePayrollRecord[] => {
+                if (
+                  !isRecord(item) ||
+                  typeof item.id !== "string" ||
+                  typeof item.status !== "string" ||
+                  !isPayrollFrequency(item.frequency) ||
+                  typeof item.commitmentId !== "string" ||
+                  typeof item.payrollVersion !== "number"
+                ) {
+                  return [];
+                }
+                return [{
+                  id: item.id,
+                  status: item.status,
+                  frequency: item.frequency,
+                  periodStart: typeof item.periodStart === "string" ? item.periodStart : "",
+                  periodEnd: typeof item.periodEnd === "string" ? item.periodEnd : "",
+                  payDate: typeof item.payDate === "string" ? item.payDate : "",
+                  commitmentId: item.commitmentId,
+                  payrollVersion: item.payrollVersion,
+                }];
+              })
+            : [],
+        );
       }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load records.");
@@ -715,6 +868,7 @@ export function DataWorkspace({
 
   async function openPayrollReview(id: string) {
     setError("");
+    setDecryptedAmount("");
     try {
       const response = await fetch(`/api/payroll/${id}`, { cache: "no-store" });
       const body: unknown = await response.json();
@@ -745,6 +899,152 @@ export function DataWorkspace({
         : "Payroll status updated.",
     );
     await loadWorkspace();
+  }
+
+  async function loadFhevmConfig() {
+    const response = await fetch("/api/fhevm/config", { cache: "no-store" });
+    const body: unknown = await response.json();
+    if (!response.ok) {
+      throw new Error(errorText(body, "FHEVM is not configured."));
+    }
+    if (
+      !isRecord(body) ||
+      body.chainId !== 97 ||
+      typeof body.contractAddress !== "string" ||
+      !isAddress(body.contractAddress) ||
+      typeof body.rpcUrl !== "string" ||
+      typeof body.keyVerificationRpcUrl !== "string"
+    ) {
+      throw new Error("FHEVM configuration is invalid.");
+    }
+    return {
+      chainId: 97 as const,
+      contractAddress: getAddress(body.contractAddress),
+      rpcUrl: body.rpcUrl,
+      keyVerificationRpcUrl: body.keyVerificationRpcUrl,
+    };
+  }
+
+  async function commitPayroll() {
+    if (!reviewPayroll || !wallet?.address) {
+      throw new Error("A verified company wallet is required to commit payroll.");
+    }
+    if (reviewPayroll.status !== "draft" || reviewPayroll.fhevmCommitment) {
+      throw new Error("Only an uncommitted payroll draft can be committed.");
+    }
+    setCommittingPayroll(true);
+    setError("");
+    setNotice("");
+    let transaction =
+      pendingCommitment?.payrollId === reviewPayroll.id
+        ? pendingCommitment.transaction
+        : null;
+    try {
+      if (!transaction) {
+        const addresses = reviewPayroll.items.map((item) => {
+          if (!isAddress(item.walletAddress)) {
+            throw new Error(`Add a valid wallet address for ${item.name} before committing.`);
+          }
+          return getAddress(item.walletAddress);
+        });
+        const config = await loadFhevmConfig();
+        transaction = await createEncryptedPayrollTransaction(
+          config,
+          {
+            payrollId: reviewPayroll.id,
+            payrollVersion: 1,
+            periodStart: reviewPayroll.periodStart,
+            periodEnd: reviewPayroll.periodEnd,
+            payDate: reviewPayroll.payDate,
+            currency: reviewPayroll.currency,
+            employeeAddresses: addresses,
+            amounts: reviewPayroll.items.map((item) => item.amount),
+          },
+          wallet.address,
+        );
+        setPendingCommitment({ payrollId: reviewPayroll.id, transaction });
+      }
+      const body = await sendJson(
+        `/api/payroll/${reviewPayroll.id}/commitment`,
+        "POST",
+        transaction,
+      );
+      if (isRecord(body) && isRecord(body.payroll)) {
+        const detail = parsePayrollReview(body.payroll);
+        if (detail) setReviewPayroll(detail);
+      }
+      setPendingCommitment(null);
+      setNotice(
+        isRecord(body) && typeof body.notice === "string"
+          ? body.notice
+          : "Encrypted commitment recorded and confirmed.",
+      );
+      await loadWorkspace();
+    } catch (commitError) {
+      setError(
+        `${commitError instanceof Error ? commitError.message : "Encrypted payroll could not be committed."}${
+          transaction
+            ? " The transaction was already submitted; retry confirmation instead of submitting another transaction."
+            : ""
+        }`,
+      );
+    } finally {
+      setCommittingPayroll(false);
+    }
+  }
+
+  async function decryptPayrollAmountForWallet(payrollId: string) {
+    if (!wallet?.address) {
+      throw new Error("A verified wallet is required to decrypt payroll.");
+    }
+    setDecryptingPayroll(true);
+    setError("");
+    setDecryptedAmount("");
+    try {
+      const [config, response] = await Promise.all([
+        loadFhevmConfig(),
+        fetch(`/api/payroll/${payrollId}/ciphertext`, {
+          cache: "no-store",
+        }),
+      ]);
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(errorText(body, "You are not authorized to decrypt this payroll."));
+      }
+      if (
+        !isRecord(body) ||
+        typeof body.handle !== "string" ||
+        !/^0x[a-fA-F0-9]{64}$/.test(body.handle) ||
+        typeof body.contractAddress !== "string" ||
+        !isAddress(body.contractAddress) ||
+        typeof body.ownerAddress !== "string" ||
+        !isAddress(body.ownerAddress)
+      ) {
+        throw new Error("Encrypted payroll handle is invalid.");
+      }
+      const amount = await decryptPayrollAmount(
+        config,
+        {
+          handle: body.handle as Hex,
+          contractAddress: getAddress(body.contractAddress) as Address,
+          ownerAddress: getAddress(body.ownerAddress) as Address,
+        },
+        wallet.address,
+      );
+      if (reviewPayroll?.id === payrollId) {
+        setDecryptedAmount(amount);
+      } else {
+        setDecryptedEmployeeAmounts((current) => ({ ...current, [payrollId]: amount }));
+      }
+    } catch (decryptError) {
+      setError(
+        decryptError instanceof Error
+          ? decryptError.message
+          : "The encrypted payroll amount could not be decrypted.",
+      );
+    } finally {
+      setDecryptingPayroll(false);
+    }
   }
 
   function startEditing(row: WorkspaceRow) {
@@ -791,7 +1091,7 @@ export function DataWorkspace({
           </div>
           <h2 className="mt-6 text-3xl font-semibold tracking-[-0.03em] text-paper">Verified wallet</h2>
           <p className="mt-3 max-w-xl text-base leading-7 text-ash">
-            Wallet ownership is verified for this account. PAYNIX stores only your public address and verification details; it never holds your keys or sends transactions.
+            Wallet verification required no transaction. PAYNIX never holds your keys. Confidential payroll transactions are submitted only when you choose to use them; no tokens are transferred.
           </p>
           {wallet?.address ? (
             <dl className="mt-6 grid gap-4 rounded-2xl border border-line bg-ink p-4 text-sm sm:grid-cols-2">
@@ -951,7 +1251,7 @@ export function DataWorkspace({
                       Gross salary per pay period <span className="text-ash/60">(USD)</span>
                       <input className={`${inputClass} mt-2`} inputMode="decimal" onChange={(event) => setEmployee({ ...employee, salaryAmount: event.target.value })} placeholder="0.00" required value={employee.salaryAmount} />
                     </label>
-                    <label className="block text-sm text-ash">Wallet address <span className="text-ash/60">(optional)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
+                    <label className="block text-sm text-ash">Wallet address <span className="text-ash/60">(required for confidential payroll; verify it with the employee)</span><input className={`${inputClass} mt-2`} maxLength={128} onChange={(event) => setEmployee({ ...employee, walletAddress: event.target.value })} value={employee.walletAddress} /></label>
                   </>
                 )}
                 {section === "payroll" && (
@@ -1030,7 +1330,7 @@ export function DataWorkspace({
                       })}
                     </fieldset>
                     <p className="text-xs leading-5 text-ash">
-                      Only employees whose salary frequency matches the payroll frequency can be selected. The server calculates the total in USD; no payment is executed.
+                      Only employees whose salary frequency matches the payroll frequency can be selected. Every selected employee needs a unique BNB Testnet wallet address for FHE access. The server calculates the total in USD; no payment is executed.
                     </p>
                   </>
                 )}
@@ -1044,12 +1344,58 @@ export function DataWorkspace({
             </section>
           )}
 
-          {section === "payroll" && reviewPayroll && (
-            <PayrollDraftReview
-              payroll={reviewPayroll}
-              onAction={handlePayrollAction}
-              onClose={() => setReviewPayroll(null)}
-            />
+          {section === "payroll" && (
+            <>
+              {reviewPayroll && (
+                <PayrollDraftReview
+                  payroll={reviewPayroll}
+                  onAction={handlePayrollAction}
+                  onCommit={commitPayroll}
+                  onDecrypt={() => decryptPayrollAmountForWallet(reviewPayroll.id)}
+                  committing={committingPayroll}
+                  decrypting={decryptingPayroll}
+                  decryptedAmount={decryptedAmount}
+                  wallet={wallet}
+                  confirmationPending={pendingCommitment?.payrollId === reviewPayroll.id}
+                  onClose={() => setReviewPayroll(null)}
+                />
+              )}
+              {employeePayrolls.length > 0 && (
+                <section className="dash-rise dash-rise-delay-2 rounded-3xl border border-line bg-ink-2 p-5 md:p-6 xl:col-span-2">
+                  <h2 className="text-lg font-medium text-paper">Payrolls shared with your verified wallet</h2>
+                  <p className="mt-1 text-sm leading-5 text-ash">
+                    Only your own encrypted salary can be decrypted. The employer’s total and other employees’ amounts are not returned.
+                  </p>
+                  <div className="mt-4 divide-y divide-line">
+                    {employeePayrolls.map((record) => (
+                      <div className="flex flex-wrap items-center justify-between gap-3 py-3" key={record.id}>
+                        <div>
+                          <p className="text-sm font-medium text-paper">
+                            {record.periodStart || "Payroll"} to {record.periodEnd || "—"} · {PAYROLL_FREQUENCY_LABELS[record.frequency]}
+                          </p>
+                          <p className="mt-1 text-xs text-ash">
+                            Pay date {record.payDate || "—"} · encrypted commitment v{record.payrollVersion}
+                          </p>
+                          {decryptedEmployeeAmounts[record.id] && (
+                            <p className="mt-2 font-mono text-sm text-paper" role="status">
+                              Your decrypted salary: {decryptedEmployeeAmounts[record.id]} USD
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          className={quietButton}
+                          disabled={decryptingPayroll || !wallet?.address}
+                          onClick={() => void decryptPayrollAmountForWallet(record.id)}
+                          type="button"
+                        >
+                          {decryptingPayroll ? "Decrypting…" : "Decrypt my salary"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
           )}
 
           {error && (rows.length > 0 || section === "settings") && <p className="text-sm text-danger" role="alert">{error}</p>}

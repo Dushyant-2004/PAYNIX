@@ -47,6 +47,19 @@ export interface PayrollSource {
   failedAt?: Date | string;
   createdAt?: Date | string;
   requestHash?: string;
+  fhevmCommitments?: Array<{
+    chainId: number;
+    contractAddress: string;
+    commitmentId: string;
+    payrollId: string;
+    payrollVersion: number;
+    recipientMetadataHash: string;
+    transactionHash: string;
+    blockNumber: number;
+    employerAddress: string;
+    employeeAddresses: string[];
+    confirmedAt: Date | string;
+  }>;
 }
 
 function toId(value: IdLike | string | null | undefined) {
@@ -80,6 +93,14 @@ export function serializePayrollSummary(source: PayrollSource) {
     payDate: source.payDate ?? null,
     currency: source.currency ?? "USD",
     createdAt: toIsoDate(source.createdAt),
+    fhevmCommitment: source.fhevmCommitments?.length
+      ? {
+          ...source.fhevmCommitments[source.fhevmCommitments.length - 1],
+          confirmedAt: toIsoDate(
+            source.fhevmCommitments[source.fhevmCommitments.length - 1].confirmedAt,
+          ),
+        }
+      : null,
   };
 }
 

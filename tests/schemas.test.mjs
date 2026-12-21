@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   employeeCreateSchema,
   employeePatchSchema,
+  fhevmCommitmentConfirmationSchema,
   loginSchema,
   payrollActionSchema,
   payrollCreateV2Schema,
@@ -209,6 +210,29 @@ test("payroll action schema requires a valid action and a failure reason", () =>
   );
   assert.equal(
     payrollActionSchema.safeParse({ action: "paid", failureReason: "Done" }).success,
+    false,
+  );
+});
+
+test("FHEVM commitment confirmation requires bounded chain metadata and normalizes hashes", () => {
+  const parsed = fhevmCommitmentConfirmationSchema.parse({
+    transactionHash: `0x${"A".repeat(64)}`,
+    payrollVersion: 1,
+    intentNonce: `0x${"B".repeat(64)}`,
+    recipientMetadataHash: `0x${"C".repeat(64)}`,
+    ignored: "not accepted",
+  });
+  assert.equal(parsed.transactionHash, `0x${"a".repeat(64)}`);
+  assert.equal(parsed.intentNonce, `0x${"b".repeat(64)}`);
+  assert.equal(parsed.recipientMetadataHash, `0x${"c".repeat(64)}`);
+  assert.equal("ignored" in parsed, false);
+  assert.equal(
+    fhevmCommitmentConfirmationSchema.safeParse({
+      transactionHash: "0x1234",
+      payrollVersion: 0,
+      intentNonce: `0x${"b".repeat(64)}`,
+      recipientMetadataHash: `0x${"c".repeat(64)}`,
+    }).success,
     false,
   );
 });
