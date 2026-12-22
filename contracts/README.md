@@ -50,6 +50,12 @@ npx hardhat keystore set BSC_TESTNET_RPC_URL
 npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
 ```
 
+Deploy with the Ignition module:
+
+```sh
+npx hardhat ignition deploy ignition/modules/ConfidentialPayroll.ts --network bscTestnet
+```
+
 No deployment to BNB Smart Chain Testnet has been performed as part of this setup. Do not commit secrets or use real private keys.
 
 ## Deployment status and readiness

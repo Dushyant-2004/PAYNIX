@@ -68,10 +68,16 @@ async function createFhevmContext(config: FhevmBrowserConfig) {
     await walletClient.switchChain({ id: config.chainId });
   }
 
-  const [{ createFhevmClient }, { bscTestnet, sepolia }] = await Promise.all([
+  const [
+    { createFhevmClient, hasFhevmRuntimeConfig, setFhevmRuntimeConfig },
+    { bscTestnet, sepolia },
+  ] = await Promise.all([
     import("@fhevm/sdk/viem"),
     import("@fhevm/sdk/chains"),
   ]);
+  if (!hasFhevmRuntimeConfig()) {
+    setFhevmRuntimeConfig({});
+  }
   const publicClient = createPublicClient({
     chain: viemBscTestnet,
     transport: http(config.rpcUrl, { timeout: 15_000, retryCount: 0 }),
@@ -191,7 +197,7 @@ export async function decryptPayrollAmount(
   const signedPermit = await fhevm.signLegacyDecryptionPermit({
     contractAddresses: [input.contractAddress],
     startTimestamp: Math.floor(Date.now() / 1000),
-    durationSeconds: 300,
+    durationSeconds: 86_400,
     signerAddress: account,
     signer: walletClient,
     transportKeyPair,
